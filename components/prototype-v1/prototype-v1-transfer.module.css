@@ -318,23 +318,20 @@
 .currencySheet {
   position: absolute;
   right: 0;
-  bottom: -5px;
+  bottom: 0;
   left: 0;
   border-radius: 25px 25px 0 0;
   background: #fff;
   box-shadow: 0 -3px 20px rgb(0 0 0 / 8%);
 }
 
-.sendSheet { height: 335px; }
 .sheetOverlay[data-receiver] .sheetHeader { height: 69.5px; }
 .sheetOverlay[data-receiver] .emptyStatus {
   border: 0;
   box-shadow: inset 0 0 0 2px #dfdfdf;
 }
-.receiveSheet { height: 461px; }
 
-.sheetOverlay[data-receiver] .currencySheet {
-  bottom: 0;
+.sendSheet, .receiveSheet {
   display: flex;
   flex-direction: column;
   max-height: 100%;
@@ -348,23 +345,13 @@
 .sheetOverlay[data-receiver="bank"] .currencyList { touch-action: none; }
 .sheetOverlay[data-receiver="directory"] .currencySheet { height: calc(100% - 59px); }
 .sheetOverlay[data-receiver="directory"] .sheetHeader { height: 63px; }
-.sheetOverlay[data-receiver] .sheetHeader { flex-shrink: 0; }
-
-.sheetOverlay[data-receiver] .currencyList {
-  flex: 1;
-  min-height: 0;
-  padding: 0 20px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
-.sheetOverlay[data-receiver] .currencyList > button { flex-shrink: 0; }
+.sheetOverlay:is([data-receiver="bank"], [data-receiver="directory"]) .currencyList { padding-bottom: 0; }
 .sheetOverlay[data-receiver="directory"] .currencyList { overflow: hidden; }
 .sheetOverlay[data-receiver="directory"] .emptyStatus { width: 20px; height: 20px; }
 
 .sheetHeader {
   position: relative;
+  flex-shrink: 0;
   height: 69px;
 }
 
@@ -416,9 +403,17 @@
 .currencyList {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 8px;
-  padding: 0 20px;
+  /* Match the space below the last option in Where you work. */
+  padding: 0 20px 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
+
+.currencyList > button { flex-shrink: 0; }
 
 .receiveSheet .currencyRow:nth-child(n+3) {
   margin-top: 4px;
