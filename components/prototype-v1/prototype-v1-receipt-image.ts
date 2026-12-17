@@ -1,4 +1,4 @@
-export type ReceiptRow = readonly [label: string, value: string, action?: "copy" | "order" | "date" | "chevron"];
+export type ReceiptRow = readonly [label: string, value: string, action?: "copy" | "date" | "chevron"];
 
 export type ReceiptData = {
   kind: "transfer" | "exchange";
@@ -189,7 +189,7 @@ export async function downloadReceiptImage(receipt: ReceiptData) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "Demo-" + receipt.order + ".png";
+  link.download = `Bida-${exchange ? "Exchange" : "Transfer"}-${receipt.order}.png`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }

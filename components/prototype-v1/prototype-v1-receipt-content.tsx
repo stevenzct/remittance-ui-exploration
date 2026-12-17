@@ -22,7 +22,7 @@ export function timestamp(date: Date) {
   return `${month.length > 4 ? month.slice(0, 3) : month} ${day}${suffix}, ${date.getFullYear()} ${time}`;
 }
 
-function CopyOrder({ value, showLabel }: { readonly value: string; readonly showLabel?: boolean }) {
+function CopyOrder({ value }: { readonly value: string }) {
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!message) return;
@@ -41,9 +41,8 @@ function CopyOrder({ value, showLabel }: { readonly value: string; readonly show
 
   return (
     <span className={styles.copy}>
-      {!showLabel && <span>{value}</span>}
+      <span>{value}</span>
       <button type="button" onClick={copy} aria-label="Copy order number">
-        {showLabel && "Copy order number"}
         <Image src={assets + "copy-order.svg"} width={15.5} height={15.5} alt="" unoptimized />
       </button>
       {message && <span role="status">{message}</span>}
@@ -58,15 +57,7 @@ function Rows({ rows }: { readonly rows: readonly Row[] }) {
         <div key={label}>
           <dt>{label}</dt>
           <dd data-action={action}>
-            {action === "copy" ? <CopyOrder value={value} /> : action === "order" ? (
-              <details>
-                <summary>
-                  {value}
-                  <Image src={assets + "order-arrow.svg"} width={16} height={16} alt="" unoptimized />
-                </summary>
-                <CopyOrder value={value} showLabel />
-              </details>
-            ) : value}
+            {action === "copy" ? <CopyOrder value={value} /> : value}
             {action === "chevron" && <Image src={assets + "order-arrow.svg"} width={16} height={16} alt="" unoptimized />}
           </dd>
         </div>

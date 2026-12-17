@@ -89,7 +89,7 @@
 .rows dd[data-action="date"] { max-width: 110px; }
 .rows dd[data-action="copy"] { margin-right: 2px; }
 
-.copy, .rows summary, .rows dd[data-action="chevron"] {
+.copy, .rows dd[data-action="chevron"] {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -116,18 +116,6 @@
   color: white;
   border-radius: 6px;
   padding: 4px 8px;
-}
-
-.rows summary { cursor: pointer; list-style: none; }
-.rows summary::-webkit-details-marker { display: none; }
-.rows details[open] summary img { transform: rotate(90deg); }
-.rows details[open] .copy { margin-top: 8px; }
-.rows details .copy button {
-  display: flex;
-  gap: 6px;
-  width: auto;
-  padding: 0 8px;
-  color: #2853bb;
 }
 
 .fx {

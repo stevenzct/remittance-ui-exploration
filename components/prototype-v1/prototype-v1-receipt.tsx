@@ -44,13 +44,13 @@ export function TransferReceipt({ summary, method, initiated, completed, expande
   const fx: Row[] = [
     ["Amount paid:", paid],
     ["FX rate:", `1 ${currency} = 1.0000 ${currency}`],
-    ["FX order No.", "FXG" + orderStamp(completed), "order"],
+    ["FX order No.", "FXG" + orderStamp(completed), "chevron"],
     ["FX completed at:", finished],
   ];
   const deduction: Row[] = [
     ["Amount deducted:", paid],
     ["Deducted from:", currency + " wallet"],
-    ["Payment order No.:", "PMT" + orderStamp(completed), "order"],
+    ["Payment order No.:", "PMT" + orderStamp(completed), "chevron"],
     ["Payment completed at:", finished],
   ];
 
