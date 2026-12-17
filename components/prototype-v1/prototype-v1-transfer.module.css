@@ -308,9 +308,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  background: rgb(0 0 0 / 60%);
+  background: rgb(0 0 0 / var(--v1-sheet-backdrop-opacity, .6));
   cursor: default;
-  animation: sheetBackdropIn .2s ease-out both;
 }
 
 .currencySheet {
@@ -321,35 +320,61 @@
   border-radius: 25px 25px 0 0;
   background: #fff;
   box-shadow: 0 -3px 20px rgb(0 0 0 / 8%);
-  animation: sheetIn .24s cubic-bezier(.2, .8, .2, 1) both;
-  will-change: transform;
 }
 
 .sendSheet { height: 335px; }
+.sheetOverlay[data-receiver] .sheetHeader { height: 69.5px; }
+.sheetOverlay[data-receiver] .emptyStatus {
+  border: 0;
+  box-shadow: inset 0 0 0 2px #dfdfdf;
+}
 .receiveSheet { height: 461px; }
+
+.sheetOverlay[data-receiver] .currencySheet {
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+.sheetOverlay[data-receiver="bank"] .currencySheet {
+  height: 407px;
+  touch-action: none;
+  user-select: none;
+}
+.sheetOverlay[data-receiver="bank"] .currencyList { touch-action: none; }
+.sheetOverlay[data-receiver="directory"] .currencySheet { height: calc(100% - 59px); }
+.sheetOverlay[data-receiver="directory"] .sheetHeader { height: 63px; }
+.sheetOverlay[data-receiver] .sheetHeader { flex-shrink: 0; }
+
+.sheetOverlay[data-receiver] .currencyList {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sheetOverlay[data-receiver] .currencyList > button { flex-shrink: 0; }
+.sheetOverlay[data-receiver="directory"] .currencyList { overflow: hidden; }
+.sheetOverlay[data-receiver="directory"] .emptyStatus { width: 20px; height: 20px; }
 
 .sheetHeader {
   position: relative;
   height: 69px;
+}
+
+.handleButton {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
   touch-action: none;
   cursor: grab;
+  user-select: none;
 }
 
-.sheetDragging .sheetHeader { cursor: grabbing; }
-.sheetDragging { animation: none; }
-.sheetSnapping { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
-
-.sheetOverlayClosing {
-  pointer-events: none;
-}
-
-.sheetOverlayClosing .sheetBackdrop {
-  animation: sheetBackdropOut .22s ease-in both;
-}
-
-.sheetOverlayClosing .currencySheet {
-  animation: sheetOut .24s cubic-bezier(.4, 0, 1, 1) both;
-}
+.handleButton[data-dragging] { cursor: grabbing; }
 
 .dragHandle {
   position: absolute;
@@ -469,32 +494,4 @@
   height: 21px;
   border: 2px solid #dedede;
   border-radius: 50%;
-}
-
-@keyframes sheetIn {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes sheetOut {
-  from { transform: translateY(0); }
-  to { transform: translateY(100%); }
-}
-
-@keyframes sheetBackdropIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes sheetBackdropOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .currencySheet,
-  .sheetBackdrop,
-  .sheetOverlayClosing .sheetBackdrop,
-  .sheetOverlayClosing .currencySheet { animation: none; }
-  .sheetSnapping { transition: none; }
 }

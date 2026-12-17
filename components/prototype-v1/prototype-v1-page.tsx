@@ -8,7 +8,8 @@ import { TakeoffArcTransition } from "@/components/prototype/takeoff-arc-transit
 import { PrototypeV1ExperiencePanel } from "./prototype-v1-experience-panel";
 import { PrototypeV1Sheet, type V1Panel } from "./prototype-v1-sheet";
 import { PrototypeV1Profile } from "./prototype-v1-profile";
-import { PrototypeV1Transfer } from "./prototype-v1-transfer";
+import { ReceiverInfo } from "./prototype-v1-receiver";
+import { PrototypeV1Exchange } from "./prototype-v1-transfer";
 import { V1_WALLETS, V1_WORK_ARTWORK, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
 import styles from "./prototype-v1-page.module.css";
 
@@ -52,7 +53,11 @@ type V1Toast = {
   readonly message: string;
 };
 
-type V1Screen = "home" | "profile" | "exchange";
+type V1Screen = "home" | "profile" | "exchange" | "transfer";
+
+function hidesNavigation(screen: V1Screen) {
+  return screen === "exchange" || screen === "transfer";
+}
 
 function Asset({ name, width, height = width, className, priority = false }: {
   readonly name: string;
@@ -78,6 +83,7 @@ export function PrototypeV1Page() {
   const homeScreenRef = useRef<HTMLDivElement>(null);
   const profileScreenRef = useRef<HTMLDivElement>(null);
   const transferScreenRef = useRef<HTMLDivElement>(null);
+  const exchangeScreenRef = useRef<HTMLDivElement>(null);
   const navigationRef = useRef<HTMLElement>(null);
   const navPillRef = useRef<HTMLSpanElement>(null);
   const homeNavRef = useRef<HTMLButtonElement>(null);
@@ -243,19 +249,21 @@ export function PrototypeV1Page() {
     const homeScreen = homeScreenRef.current;
     const profileScreen = profileScreenRef.current;
     const transferScreen = transferScreenRef.current;
-    if (!homeScreen || !profileScreen || !transferScreen) return;
+    const exchangeScreen = exchangeScreenRef.current;
+    if (!homeScreen || !profileScreen || !transferScreen || !exchangeScreen) return;
 
     const homeContent = homeScreen.querySelectorAll<HTMLElement>("[data-screen-content]");
     const profileContent = profileScreen.querySelectorAll<HTMLElement>("[data-screen-content]");
-    const transferContent = transferScreen.querySelectorAll<HTMLElement>("[data-exchange-content]");
+    const transferContent = transferScreen.querySelectorAll<HTMLElement>("[data-screen-content]");
+    const exchangeContent = exchangeScreen.querySelectorAll<HTMLElement>("[data-exchange-content]");
     gsap.set(homeScreen, { pointerEvents: "auto" });
-    gsap.set([profileScreen, transferScreen], { pointerEvents: "none" });
+    gsap.set([profileScreen, exchangeScreen, transferScreen], { pointerEvents: "none" });
     gsap.set(homeContent, { autoAlpha: 1, x: 0, y: 0 });
-    gsap.set([...profileContent, ...transferContent], { autoAlpha: 0, x: 0, y: 10 });
+    gsap.set([...profileContent, ...exchangeContent, ...transferContent], { autoAlpha: 0, x: 0, y: 10 });
 
     return () => {
       screenTransitionRef.current?.kill();
-      gsap.killTweensOf([...homeContent, ...profileContent, ...transferContent]);
+      gsap.killTweensOf([...homeContent, ...profileContent, ...exchangeContent, ...transferContent]);
     };
   }, []);
 
@@ -305,17 +313,18 @@ export function PrototypeV1Page() {
     const homeScreen = homeScreenRef.current;
     const profileScreen = profileScreenRef.current;
     const transferScreen = transferScreenRef.current;
+    const exchangeScreen = exchangeScreenRef.current;
     const navigation = navigationRef.current;
-    if (!homeScreen || !profileScreen || !transferScreen || !navigation) return;
+    if (!homeScreen || !profileScreen || !transferScreen || !exchangeScreen || !navigation) return;
 
-    const screenFor = (screen: V1Screen) => screen === "home" ? homeScreen : screen === "profile" ? profileScreen : transferScreen;
-    const contentFor = (screen: V1Screen) => [...screenFor(screen).querySelectorAll<HTMLElement>(screen === "exchange" ? "[data-exchange-content]" : "[data-screen-content]")];
-    const currentLayer = screenFor(currentScreen);
-    const nextLayer = screenFor(nextScreen);
+    const screens = { home: homeScreen, profile: profileScreen, exchange: exchangeScreen, transfer: transferScreen };
+    const contentFor = (screen: V1Screen) => [...screens[screen].querySelectorAll<HTMLElement>(screen === "exchange" ? "[data-exchange-content]" : "[data-screen-content]")];
+    const currentLayer = screens[currentScreen];
+    const nextLayer = screens[nextScreen];
     const outgoing = contentFor(currentScreen);
     const incoming = contentFor(nextScreen);
     const direction = nextScreen === "home" ? -1 : 1;
-    const involvesExchange = currentScreen === "exchange" || nextScreen === "exchange";
+    const hideOrShowNavigation = hidesNavigation(currentScreen) || hidesNavigation(nextScreen);
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const navPill = navPillRef.current;
     const homeNav = homeNavRef.current;
@@ -331,7 +340,7 @@ export function PrototypeV1Page() {
 
     activeScreenRef.current = nextScreen;
     setActiveScreen(nextScreen);
-    if (currentScreen === "exchange") setTransferSheetOpen(false);
+    if (hidesNavigation(currentScreen)) setTransferSheetOpen(false);
     if (nextScreen === "home") scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
 
     const isReversing = Boolean(screenTransitionRef.current);
@@ -349,8 +358,8 @@ export function PrototypeV1Page() {
       gsap.set(nextLayer, { pointerEvents: "auto" });
       gsap.set(outgoing, { autoAlpha: 0, x: 0, y: 0 });
       gsap.set(incoming, { autoAlpha: 1, x: 0, y: 0 });
-      gsap.set(navigation, { autoAlpha: nextScreen === "exchange" ? 0 : 1 });
-      if (!involvesExchange) {
+      gsap.set(navigation, { autoAlpha: hidesNavigation(nextScreen) ? 0 : 1 });
+      if (!hideOrShowNavigation) {
         gsap.set(navPill, { left: navState.pillLeft });
         gsap.set(homeNav, { left: navState.homeLeft, width: navState.homeWidth, paddingLeft: navState.homePadding });
         gsap.set(profileNav, { left: navState.profileLeft, width: navState.profileWidth, paddingLeft: navState.profilePadding });
@@ -388,12 +397,12 @@ export function PrototypeV1Page() {
         stagger: .035,
       }, .14);
 
-    if (involvesExchange) {
+    if (hideOrShowNavigation) {
       timeline.to(navigation, {
-        autoAlpha: nextScreen === "exchange" ? 0 : 1,
-        duration: nextScreen === "exchange" ? .18 : .38,
-        ease: nextScreen === "exchange" ? "power2.inOut" : "power3.out",
-      }, nextScreen === "exchange" ? 0 : .14);
+        autoAlpha: hidesNavigation(nextScreen) ? 0 : 1,
+        duration: hidesNavigation(nextScreen) ? .18 : .38,
+        ease: hidesNavigation(nextScreen) ? "power2.inOut" : "power3.out",
+      }, hidesNavigation(nextScreen) ? 0 : .14);
     } else {
       timeline
         .to(navPill, { left: navState.pillLeft, duration: .42, ease: "power3.inOut" }, 0)
@@ -498,7 +507,7 @@ export function PrototypeV1Page() {
                     </div>
                     <Asset name="carousel-dots.svg" width={32} height={8} className={styles.dots} /></>}
                     <div className={styles.actions}>
-                      <button type="button">
+                      <button type="button" onClick={() => changeScreen("transfer")}>
                         <Asset name="icon-send.svg" width={24} />
                         <span><strong>Transfer</strong><small>Send money easily</small></span>
                       </button>
@@ -522,10 +531,10 @@ export function PrototypeV1Page() {
                 </div>
 
               </div>
-              <div ref={profileScreenRef} className={`${styles.screenLayer} ${styles.profileScreenLayer}`} aria-hidden={activeScreen !== "profile"} inert={activeScreen !== "profile"}>
+              <div ref={profileScreenRef} className={`${styles.screenLayer} ${styles.secondaryScreenLayer}`} aria-hidden={activeScreen !== "profile"} inert={activeScreen !== "profile"}>
                 <PrototypeV1Profile onPreview={(label) => showToast(`${label} coming soon`)} />
               </div>
-              <nav ref={navigationRef} className={styles.navigation} aria-label="App navigation" aria-hidden={activeScreen === "exchange"} inert={panel !== null || loadingCountry !== null || activeScreen === "exchange"}>
+              <nav ref={navigationRef} className={styles.navigation} aria-label="App navigation" aria-hidden={hidesNavigation(activeScreen)} inert={panel !== null || loadingCountry !== null || hidesNavigation(activeScreen)}>
                 <span ref={navPillRef} className={styles.navPill} aria-hidden="true" />
                 <button ref={homeNavRef} type="button" className={`${styles.navButton} ${styles.homeButton}`} aria-label="Home" aria-current={activeScreen === "home" ? "page" : undefined} onClick={goHome}>
                   <span className={styles.navIcon} aria-hidden="true">
@@ -542,9 +551,15 @@ export function PrototypeV1Page() {
                   <span ref={profileNavLabelRef} className={`${styles.navLabel} ${styles.profileNavLabel}`}>Profile</span>
                 </button>
               </nav>
-              <PrototypeV1Transfer
+              <div ref={transferScreenRef} className={`${styles.screenLayer} ${styles.secondaryScreenLayer}`} aria-hidden={activeScreen !== "transfer"} inert={activeScreen !== "transfer"}>
+                <ReceiverInfo
+                  onBack={goHome}
+                  onSheetOpenChange={setTransferSheetOpen}
+                />
+              </div>
+              <PrototypeV1Exchange
                 active={activeScreen === "exchange"}
-                rootRef={transferScreenRef}
+                rootRef={exchangeScreenRef}
                 onBack={() => changeScreen("home")}
                 onSheetOpenChange={setTransferSheetOpen}
               />
@@ -573,7 +588,7 @@ export function PrototypeV1Page() {
               Live prototype
             </span>
             <h1>Explore Prototype V1</h1>
-            <p>Switch regions, explore wallets, and try the exchange flow.</p>
+            <p>Switch regions, explore wallets, and try transfers and exchanges.</p>
           </header>
           <PrototypeV1ExperiencePanel />
         </div>

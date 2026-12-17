@@ -551,200 +551,47 @@ function finishCountryTransition() {
     id: "currency-sheet",
     index: "04",
     category: "Bottom sheets",
-    title: "Exchange currency sheet",
-    shortTitle: "Currency sheet",
-    runtime: "React + CSS",
-    duration: "0.24s + gesture",
-    trigger: "Tap a Send or Receive currency pill on Exchange.",
-    overview: "A compact pointer-driven sheet uses CSS keyframes for deterministic opening and closing. Currency selection is queued first, then committed only after the same 240ms exit transition used by the close button, backdrop, Escape key, and swipe dismissal.",
+    title: "Transfer and Exchange dropdowns",
+    shortTitle: "Selection sheets",
+    runtime: "GSAP + Draggable",
+    duration: "0.22s + gesture",
+    trigger: "Choose a country, transfer type, or receiving method in Transfer, or tap a currency in Exchange.",
+    overview: "These dropdowns use the same motion as Where you work. The selected row stays highlighted briefly, then the sheet slides down and the field updates.",
     timeline: [
-      { time: "0.00–0.20s", label: "Dim", detail: "The backdrop fades in independently." },
-      { time: "0.00–0.24s", label: "Enter", detail: "The currency list translates upward from 100%." },
-      { time: "Gesture", label: "Drag", detail: "Positive pointer delta is applied as an inline transform." },
-      { time: "Release", label: "Threshold", detail: "Dragging beyond 22% of sheet height closes it." },
-      { time: "0.00–0.22s", label: "Snap", detail: "A short transition returns an incomplete drag to zero." },
-      { time: "Select", label: "Queue", detail: "The chosen currency is stored without unmounting or updating the screen." },
-      { time: "0.00–0.24s", label: "Close", detail: "The selected row follows the same backdrop fade and downward sheet transition." },
-      { time: "0.24s", label: "Commit", detail: "The currency updates after the exit completes, then the sheet unmounts." },
+      { time: "0.00–0.14s", label: "Dim", detail: "The backdrop and phone header darken together." },
+      { time: "0.00–0.22s", label: "Enter", detail: "The sheet rises from its measured height with power3.out." },
+      { time: "0.22s", label: "Expand", detail: "Scroll, drag up, or tap More to open the full bank directory. Search and the letter index stay fixed while the list scrolls." },
+      { time: "Gesture", label: "Drag", detail: "Drag down by 24% of the sheet height or flick to dismiss. Shorter, slower drags snap back in 0.24s." },
+      { time: "0.32s", label: "Select", detail: "Show the selected row before closing." },
+      { time: "Up to 0.24s", label: "Close", detail: "The sheet accelerates downward with power2.in. The exit shortens after a drag." },
     ],
     implementationNotes: [
-      "Store the selected currency in a pending ref, start the shared closing state, and commit the value only from finishClose after the exit animation.",
-      "Convert screen-space pointer movement using the prototype scale before applying the transform.",
-      "Ignore drag starts originating from buttons so currency rows remain reliable.",
-      "Use the same finishClose callback for selection, backdrop, close button, Escape, and swipe dismissal so every closing path stays consistent.",
+      "Use the same opening duration and easing for the compact sheet and the full bank directory.",
+      "Restart the preview delay when the user changes their choice.",
+      "Apply the selected value when the exit finishes. Dismissing during the preview cancels the change.",
     ],
-    accessibility: "The close button receives focus, Escape follows the same animated close path, disabled currencies are native disabled controls, and reduced motion unmounts immediately.",
+    accessibility: "The close button receives focus. Escape dismisses the sheet. Reduced motion skips the animation and selection delay.",
     files: [
+      { id: "motion", label: "Motion", fileName: "prototype-v1-sheet-motion.ts", language: "TypeScript", code: DRAGGABLE_SHEET_CORE },
       {
         id: "component",
-        label: "Component",
-        fileName: "currency-bottom-sheet.tsx",
+        label: "Selection",
+        fileName: "prototype-v1-selection-sheet.tsx",
         language: "TSX",
-        code: String.raw`function CurrencyBottomSheet({ onClose, onSelect }: Props) {
-  const sheetRef = useRef<HTMLElement>(null);
-  const dragRef = useRef({ pointerId: -1, startY: 0, delta: 0 });
-  const pendingSelectionRef = useRef<CurrencyCode | null>(null);
-  const [isClosing, setIsClosing] = useState(false);
+        code: String.raw`const { dismiss, selectAfterPreview } = useSheetMotion(onClose);
+const [pending, setPending] = useState<T | null>(null);
 
-  const finishClose = useCallback(() => {
-    const pendingSelection = pendingSelectionRef.current;
-    pendingSelectionRef.current = null;
-    if (pendingSelection) onSelect(pendingSelection);
+function select(value: T) {
+  setPending(value);
+  selectAfterPreview(() => {
+    onSelect(value);
     onClose();
-  }, [onClose, onSelect]);
-
-  const closeSheet = useCallback(() => {
-    if (isClosing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finishClose();
-      return;
-    }
-    setIsClosing(true);
-  }, [finishClose, isClosing]);
-
-  useEffect(() => {
-    if (!isClosing) return;
-    const timeout = window.setTimeout(finishClose, 240);
-    return () => window.clearTimeout(timeout);
-  }, [finishClose, isClosing]);
-
-  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button")) return;
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      delta: 0,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    sheetRef.current?.classList.add(styles.dragging);
-  }
-
-  function dragSheet(event: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current.pointerId !== event.pointerId || !sheetRef.current) return;
-    const scale = sheetRef.current.getBoundingClientRect().width / 375;
-    const delta = Math.max(0, event.clientY - dragRef.current.startY);
-    dragRef.current.delta = delta;
-    sheetRef.current.style.transform =
-      "translateY(" + delta / Math.max(scale, 0.01) + "px)";
-  }
-
-  function finishDrag(event: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current.pointerId !== event.pointerId || !sheetRef.current) return;
-    const sheet = sheetRef.current;
-    const shouldClose = dragRef.current.delta >
-      sheet.getBoundingClientRect().height * 0.22;
-    dragRef.current.pointerId = -1;
-    sheet.classList.remove(styles.dragging);
-
-    if (shouldClose) closeSheet();
-    else {
-      sheet.classList.add(styles.snapping);
-      sheet.style.transform = "translateY(0)";
-    }
-  }
-
-  function selectCurrency(currency: CurrencyCode) {
-    if (isClosing) return;
-    pendingSelectionRef.current = currency;
-    closeSheet();
-  }
-
-  return <CurrencySheetView {...{ sheetRef, startDrag, dragSheet, finishDrag, closeSheet, selectCurrency, isClosing }} />;
-}`,
-      },
-      {
-        id: "selection",
-        label: "Selection flow",
-        fileName: "currency-selection-flow.tsx",
-        language: "TSX",
-        code: String.raw`const pendingSelectionRef = useRef<CurrencyCode | null>(null);
-
-// All close paths finish here. A selection is applied only after the
-// sheet and backdrop have completed their shared exit transition.
-const finishClose = useCallback(() => {
-  const pendingSelection = pendingSelectionRef.current;
-  pendingSelectionRef.current = null;
-
-  if (pendingSelection) {
-    onSelect(pendingSelection);
-  }
-
-  onClose();
-}, [onClose, onSelect]);
-
-const closeSheet = useCallback(() => {
-  if (isClosing) return;
-
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    finishClose();
-    return;
-  }
-
-  setIsClosing(true);
-}, [finishClose, isClosing]);
-
-useEffect(() => {
-  if (!isClosing) return;
-
-  // Matches the sheetOut keyframe duration.
-  const timeout = window.setTimeout(finishClose, 240);
-  return () => window.clearTimeout(timeout);
-}, [finishClose, isClosing]);
-
-function selectCurrency(currency: CurrencyCode) {
-  if (isClosing) return;
-  pendingSelectionRef.current = currency;
-  closeSheet();
+  });
 }
 
-{currencies.map((currency) => (
-  <button
-    key={currency}
-    type="button"
-    disabled={isClosing || currency === disabledCurrency}
-    onClick={() => selectCurrency(currency)}
-  >
-    <CurrencyFlag currency={currency} />
-    <strong>{currency}</strong>
-  </button>
-)}`,
-      },
-      {
-        id: "styles",
-        label: "Styles",
-        fileName: "currency-bottom-sheet.module.css",
-        language: "CSS",
-        code: String.raw`.overlay { animation: backdropIn 0.2s ease-out both; }
-.sheet { animation: sheetIn 0.24s cubic-bezier(.2, .8, .2, 1) both; }
-.dragging { animation: none; }
-.snapping { transition: transform 0.22s cubic-bezier(.2, .8, .2, 1); }
-.closing { animation: backdropOut 0.22s ease-in both; }
-.closing .sheet { animation: sheetOut 0.24s cubic-bezier(.4, 0, 1, 1) both; }
-
-@keyframes sheetIn {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes sheetOut {
-  from { transform: translateY(0); }
-  to { transform: translateY(100%); }
-}
-
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes backdropOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay, .sheet, .closing { animation: none; }
-  .snapping { transition: none; }
-}`,
+<button type="button" onClick={() => dismiss()} aria-label={closeLabel}>
+  <CloseIcon />
+</button>`,
       },
     ],
   },

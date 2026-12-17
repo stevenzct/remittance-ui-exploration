@@ -360,17 +360,13 @@
 }
 
 .phone[data-screen="profile"],
-.phone[data-screen="exchange"] {
+.phone:is([data-screen="exchange"], [data-screen="transfer"]) {
   background: #f6f9fe;
   background-clip: padding-box;
 }
 
-.phone[data-screen="exchange"] .statusBackdrop {
+.phone:is([data-screen="exchange"], [data-screen="transfer"]) .statusBackdrop {
   background: transparent;
-}
-
-.phone[data-screen="exchange"][data-transfer-sheet] .statusBackdrop {
-  background: rgb(0 0 0 / 60%);
 }
 
 .viewport {
@@ -394,12 +390,15 @@
   background: rgb(13 27 54 / 40%);
 }
 
-.phone[data-panel="work"] .statusBackdrop {
-  background: rgb(0 0 0 / var(--v1-sheet-backdrop-opacity, .6));
-}
-
+.phone[data-transfer-sheet] .statusBackdrop,
+.phone[data-panel="work"] .statusBackdrop,
 .phone[data-panel="wallets"] .statusBackdrop {
   background: rgb(0 0 0 / var(--v1-sheet-backdrop-opacity, .6));
+  transition: none;
+}
+
+.phone[data-transfer-sheet]:has([data-payment-processing]) .statusBackdrop {
+  background: rgb(0 0 0 / .8);
 }
 
 .phone.mobileFullscreen .statusBackdrop {
@@ -460,11 +459,11 @@
   transform-origin: center center;
 }
 
-.profileScreenLayer {
+.secondaryScreenLayer {
   pointer-events: none;
 }
 
-.profileScreenLayer [data-screen-content] {
+.secondaryScreenLayer [data-screen-content] {
   visibility: hidden;
   opacity: 0;
 }
@@ -1284,6 +1283,10 @@
   opacity: 0;
   pointer-events: none;
   transform-origin: center;
+}
+
+.phone[data-screen="transfer"] .toast {
+  bottom: 100px;
 }
 
 .toast[data-kind="copy"] {

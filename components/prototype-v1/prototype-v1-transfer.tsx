@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { Icon } from "@iconify/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from "react";
+import { useEffect, useMemo, useState, type Ref } from "react";
+import { SelectionSheet } from "./prototype-v1-selection-sheet";
 import styles from "./prototype-v1-transfer.module.css";
 
 const USD_TO_PHP = 52.8;
@@ -26,7 +27,7 @@ function amountScale(value: string) {
   return styles.amountLarge;
 }
 
-export function PrototypeV1Transfer({ active, rootRef, onBack, onSheetOpenChange }: {
+export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange }: {
   readonly active: boolean;
   readonly rootRef?: Ref<HTMLDivElement>;
   readonly onBack: () => void;
@@ -183,121 +184,42 @@ function CurrencyBottomSheet({ kind, selected, disabledCurrency, onClose, onSele
   readonly onClose: () => void;
   readonly onSelect: (currency: CurrencyCode) => void;
 }) {
-  const sheetRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const dragRef = useRef({ pointerId: -1, startY: 0, delta: 0 });
-  const pendingSelectionRef = useRef<CurrencyCode | null>(null);
-  const [isClosing, setIsClosing] = useState(false);
   const currencies: readonly CurrencyCode[] = kind === "send" ? ["USD", "PHP"] : RECEIVE_CURRENCIES;
 
-  useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
-
-  const finishClose = useCallback(() => {
-    const pendingSelection = pendingSelectionRef.current;
-    pendingSelectionRef.current = null;
-    if (pendingSelection) onSelect(pendingSelection);
-    onClose();
-  }, [onClose, onSelect]);
-
-  const closeSheet = useCallback(() => {
-    if (isClosing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finishClose();
-      return;
-    }
-    setIsClosing(true);
-  }, [finishClose, isClosing]);
-
-  useEffect(() => {
-    if (!isClosing) return;
-    const timeout = window.setTimeout(finishClose, 240);
-    return () => window.clearTimeout(timeout);
-  }, [finishClose, isClosing]);
-
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeSheet();
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [closeSheet]);
-
-  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("button")) return;
-    dragRef.current = { pointerId: event.pointerId, startY: event.clientY, delta: 0 };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    sheetRef.current?.classList.add(styles.sheetDragging);
-  }
-
-  function dragSheet(event: ReactPointerEvent<HTMLDivElement>) {
-    if (dragRef.current.pointerId !== event.pointerId || !sheetRef.current) return;
-    const scale = sheetRef.current.getBoundingClientRect().width / 375;
-    const delta = Math.max(0, event.clientY - dragRef.current.startY);
-    dragRef.current.delta = delta;
-    sheetRef.current.style.transform = `translateY(${delta / Math.max(scale, .01)}px)`;
-  }
-
-  function finishDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    if (dragRef.current.pointerId !== event.pointerId || !sheetRef.current) return;
-    const sheet = sheetRef.current;
-    const shouldClose = dragRef.current.delta > sheet.getBoundingClientRect().height * .22;
-    dragRef.current.pointerId = -1;
-    sheet.classList.remove(styles.sheetDragging);
-    if (shouldClose) {
-      closeSheet();
-      return;
-    }
-    sheet.classList.add(styles.sheetSnapping);
-    sheet.style.transform = "translateY(0)";
-    window.setTimeout(() => sheet.classList.remove(styles.sheetSnapping), 230);
-  }
-
-  function selectCurrency(currency: CurrencyCode) {
-    if (isClosing) return;
-    pendingSelectionRef.current = currency;
-    closeSheet();
-  }
-
   return (
-    <div className={`${styles.sheetOverlay}${isClosing ? ` ${styles.sheetOverlayClosing}` : ""}`} role="presentation">
-      <button className={styles.sheetBackdrop} type="button" aria-label="Close currency selection" onClick={closeSheet} />
-      <section ref={sheetRef} className={`${styles.currencySheet} ${kind === "receive" ? styles.receiveSheet : styles.sendSheet}`} role="dialog" aria-modal="true" aria-labelledby="currency-sheet-title">
-        <div className={styles.sheetHeader} onPointerDown={startDrag} onPointerMove={dragSheet} onPointerUp={finishDrag} onPointerCancel={finishDrag}>
-          <span className={styles.dragHandle} aria-hidden="true" />
-          <h3 id="currency-sheet-title">Select currency</h3>
-          <button ref={closeRef} className={styles.sheetClose} type="button" aria-label="Close currency selection" onClick={closeSheet}>
-            <Icon icon="iconamoon:close-bold" width="32" height="32" />
+    <SelectionSheet<CurrencyCode>
+      title="Select currency"
+      closeLabel="Close currency selection"
+      tall={kind === "receive"}
+      onSelect={onSelect}
+      onClose={onClose}
+    >
+      {(selectCurrency, pending) => currencies.map((currency, index) => {
+        const disabled = currency === disabledCurrency;
+        const locked = kind === "receive" && currency === "MYR" && index === 2;
+        const isSelected = (kind === "send" || pending !== null) && !disabled && !locked && currency === (pending ?? selected) && currencies.indexOf(currency) === index;
+        return (
+          <button
+            type="button"
+            className={`${styles.currencyRow}${isSelected ? ` ${styles.currencyRowSelected}` : ""}${disabled ? ` ${styles.currencyRowDisabled}` : ""}${locked ? ` ${styles.currencyRowLocked}` : ""}`}
+            key={`${currency}-${index}`}
+            disabled={disabled}
+            onClick={() => locked ? undefined : selectCurrency(currency)}
+          >
+            <CurrencyFlag currency={currency} size={32} />
+            <strong>{currency}</strong>
+            {locked ? <span className={styles.lockedCopy}>Wallet not opened yet.<br />Tap and open</span> : <span className={styles.rowBalance}>Balance: <em>{currency === "USD" || currency === "PHP" ? "1000.00" : "00.00"}</em></span>}
+            <span className={styles.rowStatus} aria-hidden="true">
+              {disabled ? <Icon icon="mynaui:ban" width="24" height="24" /> : locked ? <Icon icon="material-symbols:lock-outline" width="24" height="24" /> : isSelected ? <Icon icon="ep:circle-check-filled" width="24" height="24" /> : <span className={styles.emptyStatus} />}
+            </span>
           </button>
-        </div>
-        <div className={styles.currencyList}>
-          {currencies.map((currency, index) => {
-            const disabled = currency === disabledCurrency;
-            const locked = kind === "receive" && currency === "MYR" && index === 2;
-            const isSelected = kind === "send" && !disabled && !locked && currency === selected && currencies.indexOf(currency) === index;
-            return (
-              <button
-                type="button"
-                className={`${styles.currencyRow}${isSelected ? ` ${styles.currencyRowSelected}` : ""}${disabled ? ` ${styles.currencyRowDisabled}` : ""}${locked ? ` ${styles.currencyRowLocked}` : ""}`}
-                key={`${currency}-${index}`}
-                disabled={disabled || isClosing}
-                onClick={() => locked ? undefined : selectCurrency(currency)}
-              >
-                <CurrencyFlag currency={currency} size={32} />
-                <strong>{currency}</strong>
-                {locked ? <span className={styles.lockedCopy}>Wallet not opened yet.<br />Tap and open</span> : <span className={styles.rowBalance}>Balance: <em>{currency === "USD" || currency === "PHP" ? "1000.00" : "00.00"}</em></span>}
-                <span className={styles.rowStatus} aria-hidden="true">
-                  {disabled ? <Icon icon="mynaui:ban" width="24" height="24" /> : locked ? <Icon icon="material-symbols:lock-outline" width="24" height="24" /> : isSelected ? <Icon icon="ep:circle-check-filled" width="24" height="24" /> : <span className={styles.emptyStatus} />}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    </div>
+        );
+      })}
+    </SelectionSheet>
   );
 }
 
-function CurrencyFlag({ currency, size }: { readonly currency: CurrencyCode; readonly size: number }) {
+export function CurrencyFlag({ currency, size }: { readonly currency: CurrencyCode; readonly size: number }) {
   const src = currency === "USD"
     ? `/assets/prototype-figma/flag-us-${size >= 32 ? "32" : "22"}.png`
     : currency === "PHP"
