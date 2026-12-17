@@ -98,15 +98,15 @@
 }
 
 .amountInput::placeholder { color: #424242; opacity: 1; }
-.amountLarge { font-size: 32px; }
-.amountMedium { font-size: 24px; }
-.amountSmall { font-size: 20px; }
 
 .receiveAmount {
   position: absolute;
   top: 33px;
   left: 14px;
   width: 205px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: auto;
   color: #424242;
 }
 
@@ -190,7 +190,10 @@
 .detailRow strong {
   color: #1a73e8;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
+
+.balanceLine > span { flex: none; }
 
 .error {
   position: absolute;

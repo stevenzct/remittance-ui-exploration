@@ -143,8 +143,7 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
   }
 
   function previous() {
-    if (viewDetails) setViewDetails(false);
-    else if (step === 0 || step === 3) backToWallet();
+    if (step === 0 || step === 3) backToWallet();
     else changeStep(step === 2 ? 1 : 0);
   }
 
@@ -172,7 +171,7 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
       <div ref={scrollRef} className={styles.scroll} data-result={step === 3 ? (viewDetails ? "details" : "success") : undefined} inert={sheet !== null || paymentOpen}>
         <header className={styles.header} data-screen-content>
           <button type="button" onClick={previous}
-            aria-label={viewDetails ? "Close transfer details" : step === 2 ? "Back to amount" : step === 1 ? "Back to receiver info" : "Back to wallet"}>
+            aria-label={step === 3 ? "Close transfer and return home" : step === 2 ? "Back to amount" : step === 1 ? "Back to receiver info" : "Back to wallet"}>
             <Image src={step === 3 ? "/assets/prototype-v1/transfer/receipt-close.svg" : "/assets/prototype-figma/icon-arrow-left-exchange.svg"} alt="" width={24} height={24} unoptimized />
           </button>
           <h2>{step !== 3 ? "Transfer" : viewDetails ? "Transfer details" : "Transfer result"}</h2>

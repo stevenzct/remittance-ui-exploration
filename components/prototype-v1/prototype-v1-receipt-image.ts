@@ -1,12 +1,13 @@
-export type ReceiptRow = readonly [label: string, value: string, action?: "copy" | "order" | "date"];
+export type ReceiptRow = readonly [label: string, value: string, action?: "copy" | "order" | "date" | "chevron"];
 
-type Receipt = {
+export type ReceiptData = {
+  kind: "transfer" | "exchange";
   paid: string;
   order: string;
-  transfer: ReceiptRow[];
-  receiver: ReceiptRow[];
+  summary: ReceiptRow[];
+  destination: ReceiptRow[];
   fees: ReceiptRow[];
-  fx: ReceiptRow[];
+  fx?: ReceiptRow[];
   deduction: ReceiptRow[];
 };
 
@@ -16,7 +17,7 @@ const font = '"Inter Variable", Inter, sans-serif';
 
 async function loadAsset(name: string) {
   const image = new Image();
-  image.src = "/assets/prototype-v1/transfer/" + name;
+  image.src = "/assets/prototype-v1/" + (name.includes("/") ? name : "transfer/" + name);
   await image.decode();
   return image;
 }
@@ -70,9 +71,10 @@ function wrap(ctx: CanvasRenderingContext2D, value: string, maxWidth: number) {
   return lines;
 }
 
-export async function downloadReceiptImage(receipt: Receipt) {
+export async function downloadReceiptImage(receipt: ReceiptData) {
+  const exchange = receipt.kind === "exchange";
   const [brand, success, divider, orderLine, rowLine, detailLine, fxDivider, fxLine] = await Promise.all([
-    logo(), loadAsset("transfer-success.svg"), loadAsset("receipt-divider.svg"),
+    logo(), loadAsset(exchange ? "exchange/success.svg" : "transfer-success.svg"), loadAsset("receipt-divider.svg"),
     loadAsset("receipt-order-line.svg"), loadAsset("receipt-row-line.svg"),
     loadAsset("receipt-detail-line.svg"), loadAsset("fx-divider.svg"), loadAsset("fx-row-line.svg"),
   ]);
@@ -94,19 +96,20 @@ export async function downloadReceiptImage(receipt: Receipt) {
     return { items, x, height };
   }
 
-  const transfer = layout(receipt.transfer, [orderLine, orderLine, orderLine, orderLine]);
-  const receiver = layout(receipt.receiver, [rowLine, detailLine, rowLine, rowLine]);
+  const transfer = layout(receipt.summary, [orderLine, orderLine, orderLine, orderLine, rowLine]);
+  const receiver = layout(receipt.destination, [rowLine, detailLine, rowLine, rowLine]);
   const fees = layout(receipt.fees, [orderLine, detailLine]);
-  const fx = layout(receipt.fx, [fxDivider, fxLine, fxLine], true);
-  const deduction = layout(receipt.deduction, [rowLine, detailLine, detailLine]);
+  const fx = receipt.fx && layout(receipt.fx, [fxDivider, fxLine, fxLine], true);
+  const deduction = layout(receipt.deduction, [rowLine, detailLine, detailLine, rowLine]);
   ctx.font = `600 24px ${font}`;
   const amount = wrap(ctx, receipt.paid, 315);
   const extra = (amount.length - 1) * 28;
   const firstHeight = 182 + extra + transfer.height + 16;
   const receiverHeight = 52 + receiver.height + 16;
   const feeHeight = 52 + fees.height + 16;
-  const fxHeight = 32 + fx.height;
-  const paymentHeight = 83 + fxHeight + 23 + deduction.height + 16;
+  const fxHeight = fx ? 32 + fx.height : 0;
+  const paymentRowsTop = fx ? 83 + fxHeight + 23 : 52;
+  const paymentHeight = paymentRowsTop + deduction.height + 16;
   const height = 119 + firstHeight + receiverHeight + feeHeight + paymentHeight + 3 * 14 + 32;
 
   canvas.width = width * scale;
@@ -150,7 +153,7 @@ export async function downloadReceiptImage(receipt: Receipt) {
   }
 
   ctx.drawImage(brand, 135, 16, 106, 56);
-  text("Transfer details", width / 2, 97.5, 16, 700);
+  text(exchange ? "Exchange details" : "Transfer details", width / 2, 97.5, 16, 700);
   let y = 119;
   card(y, firstHeight);
   ctx.fillStyle = "#defff9";
@@ -166,18 +169,20 @@ export async function downloadReceiptImage(receipt: Receipt) {
   rows(transfer, y + 182 + extra);
 
   y += firstHeight + 14;
-  card(y, receiverHeight, "Receiver info");
+  card(y, receiverHeight, exchange ? "FX info" : "Receiver info");
   rows(receiver, y + 52);
   y += receiverHeight + 14;
   card(y, feeHeight, "Fee info");
   rows(fees, y + 52);
   y += feeHeight + 14;
   card(y, paymentHeight, "Payment info");
-  text("FX information", 30, y + 63, 12, 600, "left");
-  card(y + 83, fxHeight, undefined, true);
-  rows(fx, y + 99);
-  rows(deduction, y + 83 + fxHeight + 23);
-  text("Demo transfer · No money was sent", width / 2, height - 16, 11, 500, "center", "#555e65");
+  if (fx) {
+    text("FX information", 30, y + 63, 12, 600, "left");
+    card(y + 83, fxHeight, undefined, true);
+    rows(fx, y + 99);
+  }
+  rows(deduction, y + paymentRowsTop);
+  text(exchange ? "Demo exchange · No money was exchanged" : "Demo transfer · No money was sent", width / 2, height - 16, 11, 500, "center", "#555e65");
 
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("PNG export failed");

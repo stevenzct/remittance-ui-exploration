@@ -10,6 +10,11 @@
 }
 
 .scroll[data-expanded] { padding-top: 24px; }
+.scroll[data-kind="exchange"] { padding-top: 8px; font-weight: 600; }
+.scroll[data-kind="exchange"] .card:last-child .rows > div:last-child::before {
+  background-image: url("/assets/prototype-v1/exchange/detail-line.svg");
+}
+.success strong.compact { font-size: 18px; }
 .scroll .card { box-shadow: 0 4px 4px #0000000f; }
 .card + .card { margin-top: 14px; }
 
@@ -84,7 +89,7 @@
 .rows dd[data-action="date"] { max-width: 110px; }
 .rows dd[data-action="copy"] { margin-right: 2px; }
 
-.copy, .rows summary {
+.copy, .rows summary, .rows dd[data-action="chevron"] {
   display: flex;
   align-items: center;
   justify-content: flex-end;

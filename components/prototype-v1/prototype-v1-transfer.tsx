@@ -2,29 +2,17 @@
 
 import Image from "next/image";
 import { Icon } from "@iconify/react";
-import { useEffect, useMemo, useState, type Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { SelectionSheet } from "./prototype-v1-selection-sheet";
+import { ExchangeFlow } from "./prototype-v1-exchange-flow";
+import { exchangeQuote, type CurrencyCode } from "./prototype-v1-exchange-quote";
 import styles from "./prototype-v1-transfer.module.css";
 
-const USD_TO_PHP = 52.8;
-type CurrencyCode = "USD" | "PHP" | "MYR" | "HKD";
 type CurrencySheetKind = "send" | "receive";
 
-function formatMoney(value: number) {
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-function formatWholeMoney(value: string) {
-  return Math.trunc(Number(value.replaceAll(",", ""))).toLocaleString("en-US");
-}
-
-function amountScale(value: string) {
-  if (value.length >= 15) return styles.amountSmall;
-  if (value.length >= 11) return styles.amountMedium;
-  return styles.amountLarge;
+function amountFont(value: string) {
+  const base = value.length >= 15 ? 20 : value.length >= 11 ? 24 : 32;
+  return Math.max(10, Math.min(base, Math.floor(312 / value.length)));
 }
 
 export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange }: {
@@ -38,21 +26,12 @@ export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange
   const [sendCurrency, setSendCurrency] = useState<CurrencyCode>("USD");
   const [receiveCurrency, setReceiveCurrency] = useState<CurrencyCode>("PHP");
   const [currencySheet, setCurrencySheet] = useState<CurrencySheetKind | null>(null);
-  const numericAmount = Number(amount);
-  const hasAmount = amount !== "" && Number.isFinite(numericAmount);
-  const hasError = hasAmount && numericAmount < 1;
-  const hasValidAmount = hasAmount && numericAmount >= 1;
-
-  const sendDisplay = useMemo(() => {
-    if (!hasAmount) return "0.00";
-    if (isFocused) return amount;
-    return formatMoney(numericAmount);
-  }, [amount, hasAmount, isFocused, numericAmount]);
-
-  const sendScaleValue = hasAmount ? formatMoney(numericAmount) : "0.00";
-  const receiveDisplay = hasValidAmount
-    ? formatMoney(sendCurrency === "USD" ? numericAmount * USD_TO_PHP : numericAmount / USD_TO_PHP)
-    : "0.00";
+  const [reviewing, setReviewing] = useState(false);
+  const hasAmount = /\d/.test(amount);
+  const hasValidAmount = /[1-9]/.test(amount.split(".")[0]);
+  const hasError = hasAmount && !hasValidAmount;
+  const quote = exchangeQuote(amount, sendCurrency, receiveCurrency);
+  const receiveDisplay = hasValidAmount ? quote.receive : "0.00";
 
   function updateAmount(value: string) {
     const sanitized = value.replace(/[^\d.]/g, "");
@@ -84,6 +63,18 @@ export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange
     setReceiveCurrency(sendCurrency);
   }
 
+  if (reviewing) {
+    return (
+      <div ref={rootRef} className={styles.screen} aria-label="Exchange" aria-hidden={!active} inert={!active}>
+        <ExchangeFlow quote={quote} onEdit={() => setReviewing(false)} onHome={() => {
+          onBack();
+          setReviewing(false);
+          setAmount("");
+        }} />
+      </div>
+    );
+  }
+
   return (
     <div ref={rootRef} className={styles.screen} aria-label="Exchange" aria-hidden={!active} inert={!active}>
       <header className={styles.header} data-exchange-content>
@@ -96,19 +87,21 @@ export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange
       <section className={`${styles.moneyCard} ${styles.sendCard}`} aria-label="Amount to send" data-exchange-content>
         <span className={styles.cardLabel}>Send</span>
         <label className={styles.amountInputWrap}>
-          <span className={styles.srOnly}>Amount in USD</span>
+          <span className={styles.srOnly}>Amount in {sendCurrency}</span>
           <input
-            className={`${styles.amountInput} ${amountScale(sendScaleValue)}`}
+            className={styles.amountInput}
+            style={{ fontSize: amountFont(quote.send) }}
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            value={isFocused ? amount : sendDisplay}
+            value={isFocused ? amount : quote.send}
             placeholder="0.00"
             aria-invalid={hasError}
             aria-describedby={hasError ? "transfer-amount-error" : undefined}
             onFocus={(event) => {
               setIsFocused(true);
-              requestAnimationFrame(() => event.currentTarget.select());
+              const input = event.currentTarget;
+              requestAnimationFrame(() => input.select());
             }}
             onBlur={() => setIsFocused(false)}
             onChange={(event) => updateAmount(event.target.value)}
@@ -125,21 +118,21 @@ export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange
 
       <section className={`${styles.moneyCard} ${styles.receiveCard}`} aria-label="Estimated amount to receive" data-exchange-content>
         <span className={styles.cardLabel}>Receive</span>
-        <output className={`${styles.receiveAmount} ${amountScale(receiveDisplay)}${hasValidAmount ? ` ${styles.receiveFilled}` : ""}`} aria-live="polite">{receiveDisplay}</output>
+        <output style={{ fontSize: amountFont(receiveDisplay) }} className={`${styles.receiveAmount} ${hasValidAmount ? styles.receiveFilled : ""}`} aria-live="polite">{receiveDisplay}</output>
         <CurrencyPill code={receiveCurrency} onClick={() => setCurrencySheet("receive")} expanded={currencySheet === "receive"} />
-        <div className={styles.balanceLine}><span>Estimated amount:</span>{hasAmount && <strong>{formatWholeMoney(receiveDisplay)} {receiveCurrency}</strong>}</div>
+        <div className={styles.balanceLine}><span>Estimated amount:</span>{hasAmount && <strong>{receiveDisplay} {receiveCurrency}</strong>}</div>
       </section>
 
-      <section className={styles.detailsCard} aria-label="Transfer details" data-exchange-content>
+      <section className={styles.detailsCard} aria-label="Exchange details" data-exchange-content>
         <div className={styles.detailRow}>
           <span className={`${styles.detailIcon} ${styles.rateIcon}`}><Icon icon="ic:baseline-show-chart" width="24" height="24" /></span>
           <span>Reference rate:</span>
-          {hasAmount && <strong>{sendCurrency === "USD" ? "1.0000 USD = 58.2435 PHP" : "1.0000 PHP = 0.0172 USD"}</strong>}
+          {hasAmount && <strong>{quote.rate}</strong>}
         </div>
         <div className={styles.detailRow}>
           <span className={`${styles.detailIcon} ${styles.feeIcon}`}><Icon icon="ant-design:tags-outlined" width="24" height="24" /></span>
           <span>Fee</span>
-          {hasAmount && <strong>62 {receiveCurrency}</strong>}
+          {hasAmount && <strong>{quote.fee}</strong>}
         </div>
         <div className={`${styles.detailRow} ${styles.noteRow}`}>
           <span className={`${styles.detailIcon} ${styles.infoIcon}`}><Icon icon="material-symbols:info-outline" width="24" height="24" /></span>
@@ -147,7 +140,7 @@ export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange
         </div>
       </section>
 
-      <button className={styles.next} type="button" disabled={!hasValidAmount} data-exchange-content>Next</button>
+      <button className={styles.next} type="button" disabled={!hasValidAmount} onClick={() => setReviewing(true)} data-exchange-content>Next</button>
       {currencySheet && (
         <CurrencyBottomSheet
           kind={currencySheet}
