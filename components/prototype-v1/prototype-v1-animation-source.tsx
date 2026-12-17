@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { PrototypeIcon } from "@/components/prototype/prototype-icon";
+import styles from "./prototype-v1-page.module.css";
 import {
   PROTOTYPE_V1_ANIMATIONS,
   type PrototypeV1AnimationId,
@@ -210,17 +211,13 @@ export function PrototypeV1AnimationSource() {
   const activeAnimationIndex = PROTOTYPE_V1_ANIMATIONS.findIndex(
     (animation) => animation.id === activeAnimation.id,
   );
-  const sourceFileCount = PROTOTYPE_V1_ANIMATIONS.reduce(
-    (count, animation) => count + animation.files.length,
-    0,
-  );
 
   return (
     <>
       <button
         ref={triggerRef}
         type="button"
-        className="prototype-v1-source-trigger"
+        className={styles.sourceTrigger}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? "prototype-v1-source-modal" : undefined}
@@ -229,17 +226,8 @@ export function PrototypeV1AnimationSource() {
           setIsOpen(true);
         }}
       >
-        <span className="prototype-v1-source-trigger-icon" aria-hidden="true">
-          <PrototypeIcon name="code" size={17} />
-        </span>
-        <span className="prototype-v1-source-trigger-copy">
-          <strong>Animation source</strong>
-          <span>{PROTOTYPE_V1_ANIMATIONS.length} interactions · {sourceFileCount} source files</span>
-        </span>
-        <span className="prototype-v1-source-trigger-action" aria-hidden="true">
-          <span>View code</span>
-          <span>→</span>
-        </span>
+        <span aria-hidden="true"><PrototypeIcon name="code" size={20} /></span>
+        View animation code
       </button>
 
       {isOpen && createPortal(

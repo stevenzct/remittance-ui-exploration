@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { gsap } from "gsap";
 import { PrototypeIcon } from "@/components/prototype/prototype-icon";
 import { TakeoffArcTransition } from "@/components/prototype/takeoff-arc-transition";
-import { PrototypeV1ExperiencePanel } from "./prototype-v1-experience-panel";
+import { PrototypeV1ExperiencePanel, type ExploreAction } from "./prototype-v1-experience-panel";
 import { PrototypeV1Sheet, type V1Panel } from "./prototype-v1-sheet";
 import { PrototypeV1Profile } from "./prototype-v1-profile";
 import { ReceiverInfo } from "./prototype-v1-receiver";
@@ -346,31 +346,39 @@ export function PrototypeV1Page() {
     const isReversing = Boolean(screenTransitionRef.current);
     screenTransitionRef.current?.kill();
     screenTransitionRef.current = null;
+    // A second card can jump to a third screen before the first fade finishes.
+    if (isReversing) {
+      for (const screen of Object.keys(screens) as V1Screen[]) {
+        if (screen !== currentScreen && screen !== nextScreen) {
+          gsap.set(contentFor(screen), { autoAlpha: 0, clearProps: "willChange" });
+        }
+      }
+    }
     gsap.killTweensOf([...outgoing, ...incoming, navigation, navPill, homeNav, profileNav,
       homeNavLabel, profileNavLabel, homeActiveIcon, homeInactiveIcon, profileActiveIcon, profileInactiveIcon]);
 
-    const navState = nextScreen === "home"
+    const navState = nextScreen !== "profile"
       ? { pillLeft: 12, homeLeft: 12, homeWidth: 89, homePadding: 12, profileLeft: 109, profileWidth: 24, profilePadding: 0 }
       : { pillLeft: 56, homeLeft: 24, homeWidth: 24, homePadding: 0, profileLeft: 56, profileWidth: 89, profilePadding: 12 };
 
-    if (prefersReducedMotion) {
-      gsap.set(currentLayer, { pointerEvents: "none" });
-      gsap.set(nextLayer, { pointerEvents: "auto" });
-      gsap.set(outgoing, { autoAlpha: 0, x: 0, y: 0 });
-      gsap.set(incoming, { autoAlpha: 1, x: 0, y: 0 });
-      gsap.set(navigation, { autoAlpha: hidesNavigation(nextScreen) ? 0 : 1 });
-      if (!hideOrShowNavigation) {
-        gsap.set(navPill, { left: navState.pillLeft });
-        gsap.set(homeNav, { left: navState.homeLeft, width: navState.homeWidth, paddingLeft: navState.homePadding });
-        gsap.set(profileNav, { left: navState.profileLeft, width: navState.profileWidth, paddingLeft: navState.profilePadding });
-        gsap.set([homeNavLabel, homeActiveIcon, profileInactiveIcon], { autoAlpha: nextScreen === "home" ? 1 : 0 });
-        gsap.set([profileNavLabel, profileActiveIcon, homeInactiveIcon], { autoAlpha: nextScreen === "profile" ? 1 : 0 });
-      }
-      return;
+    // A shortcut can return from Transfer or Exchange to either navigation tab.
+    if ((prefersReducedMotion || hidesNavigation(currentScreen)) && !hidesNavigation(nextScreen)) {
+      gsap.set(navPill, { left: navState.pillLeft });
+      gsap.set(homeNav, { left: navState.homeLeft, width: navState.homeWidth, paddingLeft: navState.homePadding });
+      gsap.set(profileNav, { left: navState.profileLeft, width: navState.profileWidth, paddingLeft: navState.profilePadding });
+      gsap.set([homeNavLabel, homeActiveIcon, profileInactiveIcon], { autoAlpha: nextScreen === "home" ? 1 : 0 });
+      gsap.set([profileNavLabel, profileActiveIcon, homeInactiveIcon], { autoAlpha: nextScreen === "profile" ? 1 : 0 });
     }
 
     gsap.set(currentLayer, { pointerEvents: "none" });
     gsap.set(nextLayer, { pointerEvents: "auto" });
+    if (prefersReducedMotion) {
+      gsap.set(outgoing, { autoAlpha: 0, x: 0, y: 0 });
+      gsap.set(incoming, { autoAlpha: 1, x: 0, y: 0 });
+      gsap.set(navigation, { autoAlpha: hidesNavigation(nextScreen) ? 0 : 1 });
+      return;
+    }
+
     gsap.set([...outgoing, ...incoming], { willChange: "transform,opacity" });
     if (!isReversing) gsap.set(incoming, { autoAlpha: 0, x: direction * 18, y: 8 });
 
@@ -430,6 +438,25 @@ export function PrototypeV1Page() {
     changeScreen("home");
   }
 
+  function explore(action: ExploreAction) {
+    const sheet = action === "work" || action === "wallets";
+    if (sheet) {
+      goHome();
+      openPanel(action);
+    } else {
+      changeScreen(action);
+    }
+
+    const stage = stageRef.current;
+    if (!stage) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      window.scrollBy({ top: stage.getBoundingClientRect().top, behavior });
+    } else {
+      stage.scrollIntoView({ block: sheet ? "end" : "start", behavior });
+    }
+  }
+
   function selectHomeCountry(trigger: HTMLButtonElement) {
     if (!isWorkWallet) {
       goHome();
@@ -442,7 +469,7 @@ export function PrototypeV1Page() {
   }
 
   return (
-    <section className={`prototype-fullscreen-page ui-surface rounded-[26px] p-3 sm:rounded-[36px] sm:p-9 lg:p-12 xl:p-14 ${styles.page}`} aria-label="Prototype V1 — first app launch">
+    <section className={`prototype-fullscreen-page prototype-v1-page ui-surface ${styles.page}`} aria-label="Prototype V1 — first app launch">
       <div className={styles.experienceLayout}>
         <div ref={stageRef} className={`prototype-device-stage ${styles.stage}${isMobileFullscreen ? " is-mobile-fullscreen" : ""}`}>
         <div className={`phone-shell prototype-phone-shell ${styles.phone}${isMobileFullscreen ? ` is-mobile-fullscreen ${styles.mobileFullscreen}` : ""}`} data-panel={panel ?? undefined} data-screen={activeScreen} data-transfer-sheet={transferSheetOpen || undefined} aria-label="Payso first-launch phone prototype">
@@ -581,16 +608,8 @@ export function PrototypeV1Page() {
           </div>
         </div>
         </div>
-        <div className={styles.experienceControls}>
-          <header className={styles.experienceIntro}>
-            <span className={styles.experienceBadge}>
-              <PrototypeIcon name="sparkles" size={16} />
-              Live prototype
-            </span>
-            <h1>Explore Prototype V1</h1>
-            <p>Switch regions, explore wallets, and try transfers and exchanges.</p>
-          </header>
-          <PrototypeV1ExperiencePanel />
+        <div className={styles.experienceControls} inert={panel !== null || loadingCountry !== null || transferSheetOpen}>
+          <PrototypeV1ExperiencePanel onExplore={explore} />
         </div>
       </div>
     </section>
