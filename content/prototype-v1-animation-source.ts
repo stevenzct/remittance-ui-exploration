@@ -821,7 +821,7 @@ timeline
     runtime: "React + GSAP + CSS",
     duration: "0.28s",
     trigger: "Scroll the wallet and offers area until the midpoint of the balance amount reaches the header.",
-    overview: "Once the balance amount is halfway past the header, the header expands smoothly and reveals a compact wallet row. Scrolling back to the amount reverses the reveal. The row follows the selected currency and balance visibility, and opens All Wallets when tapped.",
+    overview: "Once the balance amount is halfway past the header, the header expands smoothly and reveals a compact wallet row. Scrolling back to the amount reverses the reveal. The row respects balance visibility and opens the selected wallet’s details when tapped.",
     timeline: [
       { time: "0.00s", label: "Detect scroll", detail: "Compare scrollTop with the midpoint of the wallet balance amount; a small exit buffer prevents flicker near the threshold." },
       { time: "0.00–0.24s", label: "Reveal wallet", detail: "Fade in the compact row and move it down 3px using power3.out, with no start delay." },
@@ -898,21 +898,17 @@ useLayoutEffect(() => {
     ref={stickyWalletRef}
     className={styles.stickyWallet}
     type="button"
-    onClick={() => openPanel("wallets")}
-    aria-haspopup="dialog"
-    aria-expanded={panel === "wallets"}
+    onClick={() => openWalletPage(activeWallet)}
     aria-hidden={!isBalanceHeader}
     inert={!isBalanceHeader}
     tabIndex={isBalanceHeader ? 0 : -1}
-    aria-label={wallet.currency + " Wallet, " + (balanceVisible ? wallet.symbol + "3,000.00" : "balance hidden") + ". View all wallets"}
+    aria-label={wallet.currency + " Wallet, " + (balanceVisible ? displayBalance : "balance hidden") + ". View wallet details"}
   >
     <span className={styles.stickyWalletName}>
       <span className={styles.walletIcon}><Asset name="icon-wallet.svg" width={22} /></span>
       <strong>{wallet.currency} Wallet</strong>
     </span>
-    <strong className={styles.stickyWalletBalance}>
-      {wallet.symbol}{balanceVisible ? "3,000.00" : "••••••••"}
-    </strong>
+    <strong className={styles.stickyWalletBalance}><WalletAmount>{displayBalance}</WalletAmount></strong>
     <Image className={styles.stickyWalletArrow} src="/assets/prototype-figma/icon-wallet-forward.svg" alt="" width={24} height={24} unoptimized />
   </button>
 </header>
@@ -921,7 +917,7 @@ useLayoutEffect(() => {
   <section ref={walletRef} className={styles.wallet}>
     {/* Existing wallet title and balance label. */}
     <p ref={balanceRef} className={styles.balance} aria-live="polite">
-      {wallet.symbol}{balanceVisible ? "3,000.00" : "••••••••"}
+      {wallet.symbol}{balanceVisible ? "3,000.00" : "******"}
     </p>
     {/* Existing receiving account and actions. */}
   </section>

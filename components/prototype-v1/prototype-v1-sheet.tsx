@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { PrototypeIcon } from "@/components/prototype/prototype-icon";
-import { V1_WALLETS, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
+import { hiddenBalance, V1_WALLETS, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
 import type { WalletPage } from "./prototype-v1-wallet-pages";
 import styles from "./prototype-v1-sheet.module.css";
 
@@ -213,7 +213,7 @@ function SheetContent({
                 </span>
                 <span className={styles.walletRowCopy}>
                   <strong>{item.currency} Wallet</strong>
-                  <small>{item.id === "sar" ? "Not open" : `${item.symbol} ${balanceVisible ? "5,000.00" : "••••••••"}`}</small>
+                  <small>{item.id === "sar" ? "Not open" : balanceVisible ? `${item.symbol} 5,000.00` : hiddenBalance(item.symbol)}</small>
                 </span>
                 {item.id === "sar" ? <span className={styles.openWallet}>Open</span> : (
                   <Image className={styles.walletChevron} src="/assets/prototype-v1/wallets/chevron.svg" width={16} height={16} alt="" unoptimized />

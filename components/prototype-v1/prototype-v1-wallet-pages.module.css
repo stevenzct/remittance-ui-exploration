@@ -205,6 +205,17 @@
   box-shadow: 0 1px 14px #00000014;
 }
 .summary { padding: 16px 14px; }
+.riyal {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -.13em;
+  overflow: hidden;
+  text-indent: -2em;
+  background: currentColor;
+  mask: url("/assets/prototype-v1/wallets/sar.svg") center / contain no-repeat;
+}
+
 .balanceLabel, .balance { display: flex; align-items: center; gap: 4px; }
 .balanceLabel { height: 20px; font-weight: 500; letter-spacing: -.12px; }
 .balanceLabel .frozen { margin-left: auto; }

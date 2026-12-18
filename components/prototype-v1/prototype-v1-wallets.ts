@@ -3,6 +3,10 @@ export type V1WorkCountry = "Hong Kong" | "Singapore" | "Saudi Arabia";
 
 export const V1_ACCOUNT_REFERENCE = "735-****-1234";
 
+export function hiddenBalance(symbol: string) {
+  return `${symbol}******`;
+}
+
 interface V1Wallet {
   readonly id: V1WalletId;
   readonly country: "Philippines" | V1WorkCountry;
@@ -17,8 +21,7 @@ export const V1_WALLETS = {
   php: { id: "php", country: "Philippines", currency: "PHP", name: "Philippine Peso", symbol: "₱", flag: "flag-ph.svg", receivingBank: "AUB" },
   hkd: { id: "hkd", country: "Hong Kong", currency: "HKD", name: "Hong Kong Dollar", symbol: "HK$", flag: "flag-hong-kong.svg", receivingBank: "DBS" },
   sgd: { id: "sgd", country: "Singapore", currency: "SGD", name: "Singapore Dollar", symbol: "S$", flag: "flag-singapore.svg", receivingBank: null },
-  // The dollar prefix matches the supplied SAR wallet design.
-  sar: { id: "sar", country: "Saudi Arabia", currency: "SAR", name: "Saudi Riyal", symbol: "$", flag: "flag-saudi-arabia.svg", receivingBank: null },
+  sar: { id: "sar", country: "Saudi Arabia", currency: "SAR", name: "Saudi Riyal", symbol: "⃁", flag: "flag-saudi-arabia.svg", receivingBank: null },
 } as const satisfies Record<V1WalletId, V1Wallet>;
 
 export const V1_WORK_WALLETS = [V1_WALLETS.hkd, V1_WALLETS.sgd, V1_WALLETS.sar];

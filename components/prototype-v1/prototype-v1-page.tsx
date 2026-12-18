@@ -3,15 +3,14 @@
 import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import { PrototypeIcon } from "@/components/prototype/prototype-icon";
 import { TakeoffArcTransition } from "@/components/prototype/takeoff-arc-transition";
 import { PrototypeV1ExperiencePanel, type ExploreAction } from "./prototype-v1-experience-panel";
 import { PrototypeV1Sheet, type V1Panel } from "./prototype-v1-sheet";
 import { PrototypeV1Profile } from "./prototype-v1-profile";
-import { WalletPages, WalletStatus, type WalletPage } from "./prototype-v1-wallet-pages";
+import { WalletAmount, WalletPages, WalletStatus, type WalletPage } from "./prototype-v1-wallet-pages";
 import { ReceiverInfo } from "./prototype-v1-receiver";
 import { PrototypeV1Exchange } from "./prototype-v1-transfer";
-import { V1_ACCOUNT_REFERENCE, V1_WALLETS, V1_WORK_ARTWORK, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
+import { hiddenBalance, V1_ACCOUNT_REFERENCE, V1_WALLETS, V1_WORK_ARTWORK, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
 import styles from "./prototype-v1-page.module.css";
 
 const ASSETS = "/assets/prototype-v1";
@@ -118,6 +117,7 @@ export function PrototypeV1Page() {
   const isHongKong = activeWallet === "hkd";
   const isWorkWallet = activeWallet !== "php";
   const wallet = V1_WALLETS[activeWallet];
+  const displayBalance = balanceVisible ? `${wallet.symbol}3,000.00` : hiddenBalance(wallet.symbol);
   const needsReceivingAccount = wallet.receivingBank === null;
   const workWallet = V1_WORK_WALLETS.find((item) => item.country === workCountry);
   const workArtwork = workCountry ? V1_WORK_ARTWORK[workCountry] : null;
@@ -511,12 +511,21 @@ export function PrototypeV1Page() {
                     <span className={styles.workLabel}>{workCountry ?? "Where you work"}</span>
                     {!workCountry && <Asset name="icon-down.svg" width={16} className={styles.down} />}
                   </button>
-                  <button ref={stickyWalletRef} className={styles.stickyWallet} type="button" onClick={() => openPanel("wallets")} aria-haspopup="dialog" aria-expanded={panel === "wallets"} aria-hidden={!isBalanceHeader} inert={!isBalanceHeader} tabIndex={isBalanceHeader ? 0 : -1} aria-label={`${wallet.currency} Wallet, ${balanceVisible ? `${wallet.symbol}3,000.00` : "balance hidden"}. View all wallets`}>
+                  <button
+                    ref={stickyWalletRef}
+                    className={styles.stickyWallet}
+                    type="button"
+                    onClick={() => openWalletPage(activeWallet)}
+                    aria-hidden={!isBalanceHeader}
+                    inert={!isBalanceHeader}
+                    tabIndex={isBalanceHeader ? 0 : -1}
+                    aria-label={`${wallet.currency} Wallet, ${balanceVisible ? displayBalance : "balance hidden"}. View wallet details`}
+                  >
                     <span className={styles.stickyWalletName}>
                       <span className={styles.walletIcon}><Asset name="icon-wallet.svg" width={22} /></span>
                       <strong>{wallet.currency} Wallet</strong>
                     </span>
-                    <strong className={styles.stickyWalletBalance}>{wallet.symbol}{balanceVisible ? "3,000.00" : "••••••••"}</strong>
+                    <strong className={styles.stickyWalletBalance}><WalletAmount>{displayBalance}</WalletAmount></strong>
                     <Image className={styles.stickyWalletArrow} src="/assets/prototype-figma/icon-wallet-forward.svg" alt="" width={24} height={24} unoptimized />
                   </button>
                 </header>
@@ -536,10 +545,10 @@ export function PrototypeV1Page() {
                     <div className={styles.balanceLabel}>
                       <span>Available Balance</span>
                       <button type="button" className={styles.eyeButton} onClick={() => setBalanceVisible(!balanceVisible)} aria-label={balanceVisible ? "Hide balance" : "Show balance"} aria-pressed={!balanceVisible}>
-                        {balanceVisible ? <Asset name="icon-eye.svg" width={18} height={15} /> : <PrototypeIcon name="eye-off" size={18} />}
+                        {balanceVisible ? <Asset name="icon-eye.svg" width={18} height={15} /> : <Asset name="icon-eye-closed.svg" width={20} />}
                       </button>
                     </div>
-                    <p ref={balanceRef} className={styles.balance} aria-live="polite">{wallet.symbol}{balanceVisible ? "3,000.00" : "••••••••"}</p>
+                    <p ref={balanceRef} className={styles.balance} aria-live="polite"><WalletAmount>{displayBalance}</WalletAmount></p>
                     <p className={styles.receivingLabel}>{wallet.country} · Receiving Account</p>
                     {needsReceivingAccount ? <button className={styles.openReceivingAccount} type="button" onClick={() => showToast(`${wallet.currency} receiving account setup coming soon`)}>
                       <span className={styles.addAccountIcon}><Asset name="icon-add-account.png" width={36} /></span>

@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import { useRef, useState, type KeyboardEvent } from "react";
-import { PrototypeIcon } from "@/components/prototype/prototype-icon";
 import { useSheetMotion } from "./prototype-v1-sheet-motion";
-import { V1_ACCOUNT_REFERENCE, V1_WALLETS, type V1WalletId } from "./prototype-v1-wallets";
+import { hiddenBalance, V1_ACCOUNT_REFERENCE, V1_WALLETS } from "./prototype-v1-wallets";
 import pageStyles from "./prototype-v1-page.module.css";
 import styles from "./prototype-v1-wallet-pages.module.css";
 
@@ -15,7 +14,7 @@ const wallets = {
   eur: { id: "eur", currency: "EUR", symbol: "€" },
 } as const;
 
-type DetailsId = Exclude<V1WalletId, "sar"> | "usd" | "eur";
+type DetailsId = keyof typeof wallets;
 export type WalletPage = "manage" | "accounts" | DetailsId;
 
 type WalletProps = {
@@ -35,6 +34,13 @@ function Icon({ name, width, height = width }: { name: string; width: number; he
   return <Image src={src} alt="" width={width} height={height} unoptimized />;
 }
 
+export function WalletAmount({ children }: { children: string }) {
+  const riyal = V1_WALLETS.sar.symbol;
+  if (!children.startsWith(riyal)) return children;
+  // Keep the Unicode text for copying and use the wallet artwork on fonts missing the glyph.
+  return <span><span className={styles.riyal}>{riyal}</span>{children.slice(riyal.length)}</span>;
+}
+
 export function WalletStatus() {
   return (
     <div className={styles.status}>
@@ -45,7 +51,7 @@ export function WalletStatus() {
   );
 }
 
-function Flag({ id, compact = false }: { id: keyof typeof wallets; compact?: boolean }) {
+function Flag({ id, compact = false }: { id: DetailsId; compact?: boolean }) {
   if (compact && id === "php") return <span className={styles.smallFlag}><Icon name="php-small" width={22} /></span>;
   return (
     <span className={compact ? styles.smallFlag : id === "sgd" ? styles.singaporeFlag : undefined}>
@@ -82,7 +88,7 @@ function Management({ onBack, onNavigate, onPreview, balanceVisible }: WalletPro
             <span className={styles.label}><strong>{wallet.currency} Wallet</strong><small>{wallet.name}</small></span>
             {wallet.id === "hkd" && <Frozen />}
             <span className={styles.amount}>
-              {wallet.symbol} {balanceVisible ? (wallet.id === "hkd" ? "0.00" : "5,000.00") : "••••••••"}
+              {balanceVisible ? `${wallet.symbol} ${wallet.id === "hkd" ? "0.00" : "5,000.00"}` : hiddenBalance(wallet.symbol)}
               <Icon name="arrow" width={12} height={24} />
             </span>
           </button>
@@ -169,7 +175,7 @@ function WalletMenu({ page, onSelect, onNavigate, balanceVisible, motion }: Deta
             <Flag id={id} />
             <span className={styles.label}>
               <strong>{wallets[id].currency} Wallet</strong>
-              <small>{wallets[id].symbol} {balanceVisible ? (id === "hkd" ? "0.00" : "5,000.00") : "••••••••"}</small>
+              <small><WalletAmount>{balanceVisible ? `${wallets[id].symbol} ${id === "hkd" ? "0.00" : "5,000.00"}` : hiddenBalance(wallets[id].symbol)}</WalletAmount></small>
             </span>
             {page === id && <Icon name="selected" width={20} />}
           </button>
@@ -197,7 +203,7 @@ function Transactions({ symbol, onPreview }: { symbol: string; onPreview: Wallet
         <button type="button" className={styles.transaction} key={date} onClick={() => onPreview("Transaction details")}>
           <span className={styles.transactionIcon} data-kind={kind}><Icon name={kind} width={22} /></span>
           <span>
-            <strong>{kind === "credit" ? "+" : "-"} {symbol} 3,000.00</strong>
+            <strong>{kind === "credit" ? "+" : "-"} <WalletAmount>{`${symbol} 3,000.00`}</WalletAmount></strong>
             <small>{date}</small>
           </span>
           <Icon name="forward" width={16} />
@@ -248,12 +254,12 @@ function Details(props: DetailsProps) {
           <div className={styles.balanceLabel}>
             Available Balance
             <button type="button" aria-label={balanceVisible ? "Hide balance" : "Show balance"} onClick={onToggleBalance}>
-              {balanceVisible ? <Icon name="eye" width={18} height={15} /> : <PrototypeIcon name="eye-off" size={18} />}
+              {balanceVisible ? <Icon name="eye" width={18} height={15} /> : <Image src="/assets/prototype-v1/icon-eye-closed.svg" width={20} height={20} alt="" unoptimized />}
             </button>
             {frozen && <Frozen />}
           </div>
           <div className={styles.balance}>
-            {wallet.symbol} {balanceVisible ? (frozen ? "0.00" : "3,000.00") : "••••••••"}
+            <WalletAmount>{balanceVisible ? `${wallet.symbol} ${frozen ? "0.00" : "3,000.00"}` : hiddenBalance(wallet.symbol)}</WalletAmount>
             <button type="button" aria-label="Balance information" onClick={() => onPreview("Balance information")}><Icon name="info" width={20} /></button>
           </div>
           <button type="button" className={styles.accounts} onClick={() => props.onNavigate("accounts")}>
