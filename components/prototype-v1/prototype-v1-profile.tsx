@@ -26,8 +26,9 @@ const menuGroups = [
   ],
 ] as const;
 
-export function PrototypeV1Profile({ onPreview }: {
+export function PrototypeV1Profile({ onPreview, onWallets }: {
   readonly onPreview: (label: string) => void;
+  readonly onWallets: () => void;
 }) {
   return (
     <div className={styles.screen} aria-label="Profile">
@@ -55,7 +56,7 @@ export function PrototypeV1Profile({ onPreview }: {
         {menuGroups.map((group, groupIndex) => (
           <section className={styles.menuCard} key={groupIndex} aria-label={["Activity", "Accounts", "Support"][groupIndex]} data-screen-content>
             {group.map((item) => (
-              <button type="button" className={styles.menuRow} key={item.label} onClick={() => onPreview(item.label)}>
+              <button type="button" className={styles.menuRow} key={item.label} onClick={item.label === "Wallets" ? onWallets : () => onPreview(item.label)}>
                 <span className={styles.menuIcon}>
                   {item.composite ? <ProfileAsset name={item.icon} width={40} height={40} /> : <>
                     <ProfileAsset name={`${item.icon}-circle`} width={40} height={40} />

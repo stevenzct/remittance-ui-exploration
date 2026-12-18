@@ -151,6 +151,7 @@
 }
 
 .phone[data-screen="profile"],
+.phone[data-screen="wallet"],
 .phone:is([data-screen="exchange"], [data-screen="transfer"]) {
   background: #f6f9fe;
   background-clip: padding-box;
@@ -801,10 +802,13 @@
   left: 152px;
 }
 
-.actions {
+.wallet .actions {
   position: absolute;
   top: 276px;
   left: 14px;
+}
+
+.actions {
   display: grid;
   grid-template-columns: 151px 158px;
   gap: 10px;

@@ -15,10 +15,11 @@ function amountFont(value: string) {
   return Math.max(10, Math.min(base, Math.floor(312 / value.length)));
 }
 
-export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange }: {
+export function PrototypeV1Exchange({ active, rootRef, onBack, onHome, onSheetOpenChange }: {
   readonly active: boolean;
   readonly rootRef?: Ref<HTMLDivElement>;
   readonly onBack: () => void;
+  readonly onHome: () => void;
   readonly onSheetOpenChange?: (isOpen: boolean) => void;
 }) {
   const [amount, setAmount] = useState("");
@@ -67,7 +68,7 @@ export function PrototypeV1Exchange({ active, rootRef, onBack, onSheetOpenChange
     return (
       <div ref={rootRef} className={styles.screen} aria-label="Exchange" aria-hidden={!active} inert={!active}>
         <ExchangeFlow quote={quote} onEdit={() => setReviewing(false)} onHome={() => {
-          onBack();
+          onHome();
           setReviewing(false);
           setAmount("");
         }} />

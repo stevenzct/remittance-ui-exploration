@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { PrototypeIcon } from "@/components/prototype/prototype-icon";
 import { V1_WALLETS, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
+import type { WalletPage } from "./prototype-v1-wallet-pages";
 import styles from "./prototype-v1-sheet.module.css";
 
 export type V1Panel = "work" | "wallets" | "transfer" | "exchange" | "profile" | "bills" | "savings" | "rates" | "moments";
@@ -15,7 +16,10 @@ interface PrototypeV1SheetProps {
   readonly onClose: () => void;
   readonly workCountry: V1WorkCountry | null;
   readonly activeWallet: V1WalletId;
-  readonly onWorkCountryChange: (country: V1WorkCountry) => void;
+  readonly balanceVisible: boolean;
+  readonly onCountryChange: (country: V1WorkCountry) => void;
+  readonly onWalletPage: (page: WalletPage) => void;
+  readonly onPreview: (label: string) => void;
 }
 
 const TITLES: Record<V1Panel, string> = {
@@ -37,12 +41,7 @@ const INFORMATION: Partial<Record<V1Panel, { title: string; description: string 
   moments: { title: "Closer to the moments that matter", description: "A space for the milestones you share with the people back home." },
 };
 
-const ALL_WALLETS = [
-  { id: "hkd", label: "HKD Wallet", balance: "HK$ 5,000.00", flag: "/assets/prototype-figma/flag-hong-kong.svg", action: null },
-  { id: "php", label: "PHP Wallet", balance: "₱ 5,000.00", flag: "/assets/prototype-v1/flag-ph.svg", action: null },
-  { id: "sgd", label: "SGD Wallet", balance: "S$ 5,000.00", flag: "/assets/prototype-figma/flag-singapore.svg", action: null },
-  { id: "sar", label: "SAR Wallet", balance: "Not open", flag: "/assets/prototype-figma/flag-saudi-arabia.svg", action: "Open" },
-] as const;
+const ALL_WALLETS = [V1_WALLETS.hkd, V1_WALLETS.php, V1_WALLETS.sgd, V1_WALLETS.sar];
 
 function ExplorePrototypeLink() {
   return (
@@ -53,7 +52,9 @@ function ExplorePrototypeLink() {
   );
 }
 
-function SheetContent({ panel, onClose, workCountry, activeWallet, onWorkCountryChange }: PrototypeV1SheetProps & { readonly panel: V1Panel }) {
+function SheetContent({
+  panel, onClose, workCountry, activeWallet, balanceVisible, onCountryChange, onWalletPage, onPreview,
+}: PrototypeV1SheetProps & { readonly panel: V1Panel }) {
   const titleId = useId();
   const descriptionId = useId();
   const countryName = useId();
@@ -116,7 +117,7 @@ function SheetContent({ panel, onClose, workCountry, activeWallet, onWorkCountry
 
   function selectCountry(country: V1WorkCountry) {
     setSelectedCountry(country);
-    selectAfterPreview(() => onWorkCountryChange(country));
+    selectAfterPreview(() => onCountryChange(country));
   }
 
   if (panel === "work") {
@@ -197,22 +198,30 @@ function SheetContent({ panel, onClose, workCountry, activeWallet, onWorkCountry
           <p className={styles.walletsDescription} id={descriptionId}>View balances and wallet details</p>
           <div className={styles.walletRows}>
             {ALL_WALLETS.map((item) => (
-              <button className={styles.walletRow} type="button" key={item.id} onClick={() => {
-                if (item.action) return;
-                dismiss();
-              }}>
-                <Image className={`${styles.walletFlag}${item.id === "sgd" ? ` ${styles.singaporeWalletFlag}` : ""}`} src={item.flag} width={32} height={32} alt="" unoptimized />
-                <span className={styles.walletRowCopy}>
-                  <strong>{item.label}</strong>
-                  <small>{item.balance}</small>
+              <button
+                className={styles.walletRow}
+                type="button"
+                key={item.id}
+                aria-current={activeWallet === item.id || undefined}
+                onClick={() => {
+                  if (item.id === "sar") onPreview("SAR wallet setup");
+                  else dismiss(() => onWalletPage(item.id));
+                }}
+              >
+                <span className={styles.currencyIcon} data-currency={item.id}>
+                  <Image src={`/assets/prototype-v1/wallets/${item.id}.svg`} width={24} height={24} alt="" unoptimized />
                 </span>
-                {item.action ? <span className={styles.openWallet}>{item.action}</span> : (
-                  <Image className={styles.walletChevron} src="/assets/prototype-v1/profile/chevron.svg" width={16} height={16} alt="" unoptimized />
+                <span className={styles.walletRowCopy}>
+                  <strong>{item.currency} Wallet</strong>
+                  <small>{item.id === "sar" ? "Not open" : `${item.symbol} ${balanceVisible ? "5,000.00" : "••••••••"}`}</small>
+                </span>
+                {item.id === "sar" ? <span className={styles.openWallet}>Open</span> : (
+                  <Image className={styles.walletChevron} src="/assets/prototype-v1/wallets/chevron.svg" width={16} height={16} alt="" unoptimized />
                 )}
               </button>
             ))}
           </div>
-          <button type="button" className={styles.manageWallets}>Manage Wallets</button>
+          <button type="button" className={styles.manageWallets} onClick={() => dismiss(() => onWalletPage("manage"))}>Manage Wallets</button>
         </section>
       </div>
     );

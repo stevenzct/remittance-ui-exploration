@@ -92,8 +92,9 @@ function TransferProgress({ step: currentStep }: { readonly step: Step }) {
   );
 }
 
-export function ReceiverInfo({ onBack, onSheetOpenChange }: {
+export function ReceiverInfo({ onBack, onHome, onSheetOpenChange }: {
   readonly onBack: () => void;
+  readonly onHome: () => void;
   readonly onSheetOpenChange: (open: boolean) => void;
 }) {
   const [step, setStep] = useState<Step>(0);
@@ -169,7 +170,8 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
     setMethod("");
     resetProvider();
     scrollRef.current?.scrollTo(0, 0);
-    onBack();
+    if (step === 3) onHome();
+    else onBack();
   }
 
   function closeSheet() {

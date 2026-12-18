@@ -1,0 +1,297 @@
+.status {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 25px 0;
+  font: 600 14px/17px "Inter Variable", Inter, sans-serif;
+  letter-spacing: -.5px;
+  color: #000;
+}
+.status span { margin-right: auto; }
+
+.screen {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  color: #000;
+  background: #f6f9fe;
+}
+.screen button:active { opacity: .75; }
+.screen button:disabled { opacity: .5; cursor: default; }
+.screen h3 { font-size: 14px; font-weight: 600; line-height: 17px; }
+.managementHeader, .detailsHeader {
+  position: relative;
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+}
+.managementHeader h2 { margin-right: 9px; font-size: 16px; line-height: 19px; font-weight: 700; }
+.back {
+  position: absolute;
+  left: 6px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+.management, .details, .receiving {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 16px 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.management > *, .details > *, .receiving > * { flex-shrink: 0; }
+.management h3 { margin-bottom: 8px; }
+.owned + .owned { margin-top: 8px; }
+.owned + h3 { margin-top: 16px; }
+.owned, .available, .option, .accounts, .transaction {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+.owned, .available, .option, .receivingCard {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 4px #0000000f;
+}
+.owned, .available, .option { height: 61px; padding: 0 14px; }
+.owned {
+  position: relative;
+  height: 92px;
+  padding-top: 14px;
+  align-items: start;
+}
+.label { display: grid; gap: 4px; }
+.label strong { font-size: 14px; font-weight: 600; line-height: 17px; }
+.label small { font-size: 10px; font-weight: 400; line-height: 12px; }
+.frozen, .active {
+  display: flex;
+  width: 63px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 16px;
+  color: #838383;
+  background: #eee;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: -.1px;
+}
+.amount {
+  position: absolute;
+  right: 14px;
+  bottom: 21px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.available button {
+  width: 102px;
+  height: 35px;
+  border: 1px solid #eff5ff;
+  border-radius: 14px;
+  background: #f5f8fd;
+  color: #1a73e8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.flag, .usFlag, .smallFlag { position: relative; display: block; width: 32px; height: 32px; }
+.flag { mask: url("/assets/prototype-v1/wallets/mask.svg") center no-repeat; }
+.singaporeFlag { border-radius: 50%; box-shadow: 0 2px 5px #0000000d; }
+.smallFlag {
+  width: 22px;
+  height: 22px;
+  mask: url("/assets/prototype-v1/wallets/mask-small.svg") center no-repeat;
+}
+.smallFlag .flag { transform: scale(.6875); transform-origin: top left; }
+.usFlag { mask: url("/assets/prototype-v1/wallets/us-mask.svg") center no-repeat; }
+.usFlag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/assets/prototype-v1/wallets/us-art.svg") -.5px -.616px no-repeat;
+  mask: url("/assets/prototype-v1/wallets/us-clip.svg") center no-repeat;
+}
+
+.managementHeader .accountsTitle { margin-right: 17px; }
+.receiving { gap: 0; }
+.receiving p { margin: 4px 0 14px; font-size: 12px; line-height: 17px; }
+.receivingCard { padding: 4px 4px 0; }
+.receivingCountry {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  height: 56px;
+  background: #f6f9fe;
+  border-radius: 16px 16px 0 0;
+}
+.receivingCountry .usFlag::after { background-image: url("/assets/prototype-v1/wallets/account-us-art.svg"); }
+.bankRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 1fr 70px 12px;
+  align-items: start;
+  gap: 8px;
+  padding: 14px 10px;
+}
+.bankLogo {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  background: #dd1c27;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bankLogo img { height: 24px; object-fit: cover; }
+.bankRow > img { margin-top: -2px; }
+.bankDetails { text-align: left; line-height: 17px; }
+.bankDetails::after { content: ""; position: absolute; inset: 0; border-radius: 0 0 16px 16px; }
+.copyReference {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 4px 8px;
+  margin: -4px -8px;
+}
+.active { width: 60px; background: #f6f9fe; color: #1a73e8; }
+
+.detailsHeader {
+  flex-basis: 58px;
+  padding-left: 10px;
+  background: white;
+  box-shadow: 0 1px 19px #00000014;
+  z-index: 1;
+}
+.toggle {
+  position: relative;
+  isolation: isolate;
+  width: 129px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 12px;
+  letter-spacing: -.12px;
+  font-weight: 600;
+  border-radius: 14px;
+  background: #f5f8fd;
+}
+.toggle::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -9px -10px -11px;
+  background: url("/assets/prototype-v1/wallets/pill.svg") center no-repeat;
+}
+.details { padding-top: 18px; }
+.summary, .actions, .transactions {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 1px 14px #00000014;
+}
+.summary { padding: 16px 14px; }
+.balanceLabel, .balance { display: flex; align-items: center; gap: 4px; }
+.balanceLabel { height: 20px; font-weight: 500; letter-spacing: -.12px; }
+.balanceLabel .frozen { margin-left: auto; }
+.balanceLabel button, .balance button { display: grid; width: 20px; height: 20px; place-items: center; }
+.balance { margin: 4px 0 24px; font-size: 24px; line-height: 29px; font-weight: 700; }
+.accounts {
+  width: 100%;
+  height: 68px;
+  padding: 0 13px;
+  border: 1px solid #605bbf0a;
+  border-radius: 14px;
+  background: #f4f3ff;
+}
+.accounts strong, .accounts small { display: block; }
+.accounts strong { font-weight: 500; line-height: 15px; }
+.accounts small { margin-top: 2px; font-size: 8px; letter-spacing: -.08px; line-height: 10px; }
+.actions { padding: 16px 12px; }
+.transactions {
+  box-shadow: 0 4px 4px #0000000f;
+  padding-bottom: 8px;
+}
+.transactions header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 47px;
+  padding: 0 14px;
+  background: url("/assets/prototype-v1/wallets/line.svg") bottom no-repeat;
+}
+.transactions header button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #1a73e8;
+  font-weight: 500;
+}
+.transaction { width: 100%; height: 56px; padding: 0 14px; }
+.transaction:not(:last-child) { background: url("/assets/prototype-v1/wallets/line.svg") bottom no-repeat; }
+.transactionIcon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: url("/assets/prototype-v1/wallets/credit-bg.svg") center no-repeat;
+}
+.transactionIcon[data-kind="debit"] { background-image: url("/assets/prototype-v1/wallets/debit-bg.svg"); }
+.transactionIcon img { width: auto; height: auto; }
+.transaction strong { display: block; font-size: 12px; font-weight: 600; line-height: 15px; }
+.transaction small { display: block; margin-top: 2px; font-size: 10px; font-weight: 300; line-height: 12px; }
+
+.overlay {
+  position: absolute;
+  inset: 58px 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: start;
+  padding: 4px 16px;
+  overflow: clip;
+  background: rgb(0 0 0 / var(--v1-sheet-backdrop-opacity, .6));
+}
+.dropdown {
+  width: 100%;
+  max-height: 100%;
+  padding: 16px 16px 4px;
+  background: white;
+  border-radius: 25px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.dropdown h3, .manage { font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: -.14px; }
+.dropdown h3 {
+  margin: -16px -16px 0;
+  padding: 16px 16px 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dropdown h3[data-dragging] { cursor: grabbing; }
+.option { width: 100%; box-shadow: 0 1px 8px #00000012; }
+.option + .option { margin-top: 8px; }
+.option[aria-pressed="true"] { background: #ebf1fd; box-shadow: none; }
+.manage {
+  display: block;
+  width: 100%;
+  height: 51px;
+  margin-top: 15px;
+  background: url("/assets/prototype-v1/wallets/menu-line.svg") top no-repeat;
+}
+

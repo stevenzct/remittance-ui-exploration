@@ -8,9 +8,10 @@ import { TakeoffArcTransition } from "@/components/prototype/takeoff-arc-transit
 import { PrototypeV1ExperiencePanel, type ExploreAction } from "./prototype-v1-experience-panel";
 import { PrototypeV1Sheet, type V1Panel } from "./prototype-v1-sheet";
 import { PrototypeV1Profile } from "./prototype-v1-profile";
+import { WalletPages, WalletStatus, type WalletPage } from "./prototype-v1-wallet-pages";
 import { ReceiverInfo } from "./prototype-v1-receiver";
 import { PrototypeV1Exchange } from "./prototype-v1-transfer";
-import { V1_WALLETS, V1_WORK_ARTWORK, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
+import { V1_ACCOUNT_REFERENCE, V1_WALLETS, V1_WORK_ARTWORK, V1_WORK_WALLETS, type V1WalletId, type V1WorkCountry } from "./prototype-v1-wallets";
 import styles from "./prototype-v1-page.module.css";
 
 const ASSETS = "/assets/prototype-v1";
@@ -53,10 +54,10 @@ type V1Toast = {
   readonly message: string;
 };
 
-type V1Screen = "home" | "profile" | "exchange" | "transfer";
+type V1Screen = "home" | "profile" | "exchange" | "transfer" | "wallet";
 
 function hidesNavigation(screen: V1Screen) {
-  return screen === "exchange" || screen === "transfer";
+  return screen === "exchange" || screen === "transfer" || screen === "wallet";
 }
 
 function Asset({ name, width, height = width, className, priority = false }: {
@@ -84,6 +85,10 @@ export function PrototypeV1Page() {
   const profileScreenRef = useRef<HTMLDivElement>(null);
   const transferScreenRef = useRef<HTMLDivElement>(null);
   const exchangeScreenRef = useRef<HTMLDivElement>(null);
+  const walletScreenRef = useRef<HTMLDivElement>(null);
+  const walletOrigin = useRef<"home" | "profile">("home");
+  const actionOrigin = useRef<"home" | "wallet">("home");
+  const [walletPath, setWalletPath] = useState<WalletPage[]>([]);
   const navigationRef = useRef<HTMLElement>(null);
   const navPillRef = useRef<HTMLSpanElement>(null);
   const homeNavRef = useRef<HTMLButtonElement>(null);
@@ -174,7 +179,7 @@ export function PrototypeV1Page() {
     requestAnimationFrame(() => panelTriggerRef.current?.focus({ preventScroll: true }));
   }, []);
 
-  const selectWorkCountry = useCallback((country: V1WorkCountry) => {
+  const selectWalletCountry = useCallback((country: V1WorkCountry | "Philippines") => {
     setPanel(null);
     setToast(null);
     setLoadingCountry(country);
@@ -298,10 +303,10 @@ export function PrototypeV1Page() {
 
   async function copyAccount() {
     try {
-      await navigator.clipboard.writeText("735-****-1234");
+      await navigator.clipboard.writeText(V1_ACCOUNT_REFERENCE);
     } catch {
-      // Clipboard access can be unavailable in an embedded prototype. The tap
-      // still receives the same confirmation feedback as the Figma flow.
+      showToast("Couldn’t copy the account reference");
+      return;
     }
     showToast("Account reference copied", "copy");
   }
@@ -314,10 +319,11 @@ export function PrototypeV1Page() {
     const profileScreen = profileScreenRef.current;
     const transferScreen = transferScreenRef.current;
     const exchangeScreen = exchangeScreenRef.current;
+    const walletScreen = walletScreenRef.current;
     const navigation = navigationRef.current;
-    if (!homeScreen || !profileScreen || !transferScreen || !exchangeScreen || !navigation) return;
+    if (!homeScreen || !profileScreen || !transferScreen || !exchangeScreen || !walletScreen || !navigation) return;
 
-    const screens = { home: homeScreen, profile: profileScreen, exchange: exchangeScreen, transfer: transferScreen };
+    const screens = { home: homeScreen, profile: profileScreen, exchange: exchangeScreen, transfer: transferScreen, wallet: walletScreen };
     const contentFor = (screen: V1Screen) => [...screens[screen].querySelectorAll<HTMLElement>(screen === "exchange" ? "[data-exchange-content]" : "[data-screen-content]")];
     const currentLayer = screens[currentScreen];
     const nextLayer = screens[nextScreen];
@@ -338,6 +344,9 @@ export function PrototypeV1Page() {
     if (!navPill || !homeNav || !profileNav || !homeNavLabel || !profileNavLabel
       || !homeActiveIcon || !homeInactiveIcon || !profileActiveIcon || !profileInactiveIcon) return;
 
+    if (nextScreen === "transfer" || nextScreen === "exchange") {
+      actionOrigin.current = currentScreen === "wallet" ? "wallet" : "home";
+    }
     activeScreenRef.current = nextScreen;
     setActiveScreen(nextScreen);
     if (hidesNavigation(currentScreen)) setTransferSheetOpen(false);
@@ -429,6 +438,19 @@ export function PrototypeV1Page() {
     screenTransitionRef.current = timeline;
   }, []);
 
+  function openWalletPage(page: WalletPage) {
+    walletOrigin.current = activeScreen === "profile" ? "profile" : "home";
+    setWalletPath([page]);
+    setPanel(null);
+    setToast(null);
+    changeScreen("wallet");
+  }
+
+  function backFromWallet() {
+    if (walletPath.length > 1) setWalletPath(path => path.slice(0, -1));
+    else changeScreen(walletOrigin.current);
+  }
+
   function goHome() {
     setPanel(null);
     if (activeScreenRef.current === "home") {
@@ -463,9 +485,7 @@ export function PrototypeV1Page() {
       return;
     }
     panelTriggerRef.current = trigger;
-    setPanel(null);
-    setToast(null);
-    setLoadingCountry("Philippines");
+    selectWalletCountry("Philippines");
   }
 
   return (
@@ -473,7 +493,9 @@ export function PrototypeV1Page() {
       <div className={styles.experienceLayout}>
         <div ref={stageRef} className={`prototype-device-stage ${styles.stage}${isMobileFullscreen ? " is-mobile-fullscreen" : ""}`}>
         <div className={`phone-shell prototype-phone-shell ${styles.phone}${isMobileFullscreen ? ` is-mobile-fullscreen ${styles.mobileFullscreen}` : ""}`} data-panel={panel ?? undefined} data-screen={activeScreen} data-transfer-sheet={transferSheetOpen || undefined} aria-label="Payso first-launch phone prototype">
-          <div className={styles.statusBackdrop} aria-hidden="true" />
+          <div className={styles.statusBackdrop} aria-hidden="true">
+            {activeScreen === "wallet" && <WalletStatus />}
+          </div>
           <div ref={viewportRef} className={`phone-screen-viewport ${styles.viewport}`}>
             <div ref={canvasRef} className={styles.canvas}>
               <div ref={homeScreenRef} className={`${styles.home} ${styles.screenLayer}`} aria-hidden={activeScreen !== "home"} inert={panel !== null || loadingCountry !== null || activeScreen !== "home"}>
@@ -526,8 +548,8 @@ export function PrototypeV1Page() {
                       <Asset name={isHongKong ? "bank-card-hk.png" : "bank-card.png"} width={315} height={117} className={styles.bankArtwork} priority />
                       <span className={styles.bankLogo}><Asset name={isHongKong ? "bank-logo-hk.png" : "bank-logo.png"} width={isHongKong ? 26 : 32} height={isHongKong ? 9 : 24} /></span>
                       <p className={styles.bankName}>{isHongKong ? "DBS Black Card" : "Asia United Bank"}</p>
-                      <button type="button" className={styles.account} onClick={copyAccount} aria-label="Copy account reference 735-****-1234">
-                        <span>735-****-1234</span><Asset name="icon-copy.svg" width={12} />
+                      <button type="button" className={styles.account} onClick={copyAccount} aria-label={`Copy account reference ${V1_ACCOUNT_REFERENCE}`}>
+                        <span>{V1_ACCOUNT_REFERENCE}</span><Asset name="icon-copy.svg" width={12} />
                       </button>
                       {isHongKong && <span className={styles.actionRequired}><Asset name="icon-action-info.svg" width={12} /><span>Action required</span></span>}
                       <span className={styles.bankCountry}>{isHongKong ? "Hong Kong · HKD" : "Philippines · PHP"}</span>
@@ -551,7 +573,9 @@ export function PrototypeV1Page() {
                         <Asset name={promotion.image} width={343} height={165} className={styles.promotionArtwork} priority={index < 2} />
                         <h3>{promotion.title.map((line, lineIndex) => <span key={line}>{lineIndex > 0 && <br />}{line}</span>)}</h3>
                         <p>{promotion.description.map((line, lineIndex) => <span key={line}>{lineIndex > 0 && <br />}{line}</span>)}</p>
-                        <button type="button">{promotion.action}</button>
+                        {promotion.id === "wallets" ? (
+                          <button type="button" onClick={() => openPanel("wallets")} aria-haspopup="dialog" aria-expanded={panel === "wallets"}>{promotion.action}</button>
+                        ) : <button type="button">{promotion.action}</button>}
                       </article>
                     ))}
                   </div>
@@ -559,7 +583,7 @@ export function PrototypeV1Page() {
 
               </div>
               <div ref={profileScreenRef} className={`${styles.screenLayer} ${styles.secondaryScreenLayer}`} aria-hidden={activeScreen !== "profile"} inert={activeScreen !== "profile"}>
-                <PrototypeV1Profile onPreview={(label) => showToast(`${label} coming soon`)} />
+                <PrototypeV1Profile onWallets={() => openWalletPage("manage")} onPreview={(label) => showToast(`${label} coming soon`)} />
               </div>
               <nav ref={navigationRef} className={styles.navigation} aria-label="App navigation" aria-hidden={hidesNavigation(activeScreen)} inert={panel !== null || loadingCountry !== null || hidesNavigation(activeScreen)}>
                 <span ref={navPillRef} className={styles.navPill} aria-hidden="true" />
@@ -580,17 +604,43 @@ export function PrototypeV1Page() {
               </nav>
               <div ref={transferScreenRef} className={`${styles.screenLayer} ${styles.secondaryScreenLayer}`} aria-hidden={activeScreen !== "transfer"} inert={activeScreen !== "transfer"}>
                 <ReceiverInfo
-                  onBack={goHome}
+                  onBack={() => changeScreen(actionOrigin.current)}
+                  onHome={goHome}
                   onSheetOpenChange={setTransferSheetOpen}
                 />
               </div>
               <PrototypeV1Exchange
                 active={activeScreen === "exchange"}
                 rootRef={exchangeScreenRef}
-                onBack={() => changeScreen("home")}
+                onBack={() => changeScreen(actionOrigin.current)}
+                onHome={goHome}
                 onSheetOpenChange={setTransferSheetOpen}
               />
-              <PrototypeV1Sheet panel={panel} onClose={closePanel} workCountry={workCountry} activeWallet={activeWallet} onWorkCountryChange={selectWorkCountry} />
+              <div ref={walletScreenRef} className={`${styles.screenLayer} ${styles.secondaryScreenLayer}`} aria-hidden={activeScreen !== "wallet"} inert={activeScreen !== "wallet"}>
+                <div className={styles.home} data-screen-content>
+                  {walletPath.length > 0 && <WalletPages
+                    page={walletPath[walletPath.length - 1]}
+                    onBack={backFromWallet}
+                    onCopyAccount={copyAccount}
+                    onNavigate={page => setWalletPath(path => path.at(-2) === page ? path.slice(0, -1) : [...path, page])}
+                    onSelect={id => setWalletPath(path => [...path.slice(0, -1), id])}
+                    onAction={changeScreen}
+                    onPreview={label => showToast(`${label} coming soon`)}
+                    balanceVisible={balanceVisible}
+                    onToggleBalance={() => setBalanceVisible(visible => !visible)}
+                  />}
+                </div>
+              </div>
+              <PrototypeV1Sheet
+                panel={panel}
+                onClose={closePanel}
+                workCountry={workCountry}
+                activeWallet={activeWallet}
+                balanceVisible={balanceVisible}
+                onCountryChange={selectWalletCountry}
+                onWalletPage={openWalletPage}
+                onPreview={(label) => showToast(`${label} coming soon`)}
+              />
               {loadingCountry && (
                 <div ref={focusTransition} className={styles.transition} tabIndex={-1}>
                   <TakeoffArcTransition

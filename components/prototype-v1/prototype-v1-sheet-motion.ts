@@ -8,11 +8,21 @@ gsap.registerPlugin(Draggable);
 
 export const sheetOpenMotion = { duration: .22, ease: "power3.out" };
 
-export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: () => void) {
+type SheetEdge = "top" | "bottom";
+
+function closedPosition(sheet: HTMLElement, edge: SheetEdge) {
+  // The dropdown has a small gap between its top edge and the header.
+  return edge === "top" ? -(sheet.offsetTop + sheet.offsetHeight) : sheet.offsetHeight;
+}
+
+export function useSheetMotion<Handle extends HTMLElement = HTMLButtonElement>(
+  onClose: () => void, enabled = true, onExpand?: () => void, edge: SheetEdge = "bottom",
+) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const handleRef = useRef<HTMLButtonElement>(null);
+  const handleRef = useRef<Handle>(null);
+  const direction = edge === "top" ? -1 : 1;
   const closingRef = useRef(false);
   const didDragRef = useRef(false);
   const closeTimelineRef = useRef<gsap.core.Timeline | null>(null);
@@ -35,7 +45,7 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
     }
     const sheet = dialogRef.current;
     const overlay = overlayRef.current;
-    const phone = sheet?.closest<HTMLElement>("[data-screen]");
+    const phone = edge === "bottom" ? sheet?.closest<HTMLElement>("[data-screen]") : null;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (!sheet || !overlay || prefersReducedMotion) {
@@ -50,8 +60,9 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
     gsap.killTweensOf([sheet, ...backdropTargets]);
     closeTimelineRef.current?.kill();
 
-    const sheetHeight = Math.max(sheet.offsetHeight, 1);
-    const currentY = Math.max(0, Number(gsap.getProperty(sheet, "y")) || 0);
+    const closedY = closedPosition(sheet, edge);
+    const sheetHeight = Math.max(Math.abs(closedY), 1);
+    const currentY = Math.max(0, direction * Number(gsap.getProperty(sheet, "y")) || 0);
     const remainingDistance = Math.max(0, sheetHeight - currentY);
     const duration = Math.max(.12, Math.min(.24, (remainingDistance / sheetHeight) * .24));
     const timeline = gsap.timeline({
@@ -65,9 +76,9 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
     });
     closeTimelineRef.current = timeline;
     timeline
-      .to(sheet, { y: sheetHeight, duration, ease: "power2.in" }, 0)
+      .to(sheet, { y: closedY, duration, ease: "power2.in" }, 0)
       .to(backdropTargets, { "--v1-sheet-backdrop-opacity": 0, duration: duration * .8, ease: "power1.out" }, 0);
-  }, []);
+  }, [direction, edge]);
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -75,7 +86,7 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
     const sheet = dialogRef.current;
     const overlay = overlayRef.current;
     const handle = handleRef.current;
-    const phone = sheet?.closest<HTMLElement>("[data-screen]");
+    const phone = edge === "bottom" ? sheet?.closest<HTMLElement>("[data-screen]") : null;
     if (!sheet || !overlay || !handle) return;
 
     const backdropTargets = phone ? [overlay, phone] : [overlay];
@@ -84,7 +95,10 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
     didDragRef.current = false;
     closeTimelineRef.current?.kill();
     closeTimelineRef.current = null;
-    gsap.set(sheet, { y: prefersReducedMotion ? 0 : sheet.offsetHeight, willChange: prefersReducedMotion ? "auto" : "transform" });
+    const bounds = () => edge === "top"
+      ? { minY: closedPosition(sheet, edge), maxY: 0 }
+      : { minY: 0, maxY: sheet.offsetHeight };
+    gsap.set(sheet, { y: prefersReducedMotion ? 0 : closedPosition(sheet, edge), willChange: prefersReducedMotion ? "auto" : "transform" });
     gsap.set(backdropTargets, { "--v1-sheet-backdrop-opacity": prefersReducedMotion ? .6 : 0 });
 
     let pressY = 0;
@@ -96,7 +110,7 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
     const [draggable] = Draggable.create(sheet, {
       type: "y",
       trigger: handle,
-      bounds: { minY: 0, maxY: sheet.offsetHeight },
+      bounds: bounds(),
       edgeResistance: .9,
       dragClickables: true,
       suppressClickOnDrag: true,
@@ -108,7 +122,7 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
       force3D: true,
       onPress: () => {
         if (disposed) return;
-        draggable.applyBounds({ minY: 0, maxY: sheet.offsetHeight });
+        draggable.applyBounds(bounds());
         gsap.killTweensOf([sheet, ...backdropTargets]);
         gsap.set(sheet, { willChange: "transform" });
         handle.dataset.dragging = "true";
@@ -122,13 +136,14 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
         if (disposed) return;
         const now = performance.now();
         const elapsed = Math.max(now - lastDragTime, 1);
-        const instantVelocity = (draggable.y - lastDragY) / elapsed;
+        const instantVelocity = direction * (draggable.y - lastDragY) / elapsed;
         dragVelocity = dragVelocity * .55 + instantVelocity * .45;
         lastDragY = draggable.y;
         lastDragTime = now;
-        didDragRef.current ||= draggable.y > 4;
+        const distance = direction * draggable.y;
+        didDragRef.current ||= distance > 4;
 
-        const progress = Math.min(Math.max(draggable.y / Math.max(sheet.offsetHeight, 1), 0), 1);
+        const progress = Math.min(Math.max(distance / Math.max(sheet.offsetHeight, 1), 0), 1);
         gsap.set(backdropTargets, { "--v1-sheet-backdrop-opacity": .6 * (1 - progress * .88) });
       },
       onRelease: () => { delete handle.dataset.dragging; },
@@ -138,8 +153,9 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
         const sheetHeight = Math.max(sheet.offsetHeight, 1);
         const recentVelocity = performance.now() - lastDragTime <= 120 ? dragVelocity : 0;
         const flickVelocityThreshold = Math.max(.55, (sheetHeight * 2.2) / 1000);
-        const shouldDismiss = draggable.y >= sheetHeight * .24
-          || (draggable.y >= sheetHeight * .04 && recentVelocity >= flickVelocityThreshold);
+        const distance = direction * draggable.y;
+        const shouldDismiss = distance >= sheetHeight * .24
+          || (distance >= sheetHeight * .04 && recentVelocity >= flickVelocityThreshold);
 
         if (onExpandRef.current && pressY - draggable.pointerY >= 16) {
           didDragRef.current = true;
@@ -187,7 +203,7 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
       .to(backdropTargets, { "--v1-sheet-backdrop-opacity": .6, duration: .14, ease: "power1.out" }, 0)
       .to(sheet, { y: 0, ...sheetOpenMotion }, 0);
 
-    const resizeObserver = new ResizeObserver(() => draggable.applyBounds({ minY: 0, maxY: sheet.offsetHeight }));
+    const resizeObserver = new ResizeObserver(() => draggable.applyBounds(bounds()));
     resizeObserver.observe(sheet);
 
     return () => {
@@ -206,7 +222,7 @@ export function useSheetMotion(onClose: () => void, enabled = true, onExpand?: (
       overlay.style.removeProperty("--v1-sheet-backdrop-opacity");
       phone?.style.removeProperty("--v1-sheet-backdrop-opacity");
     };
-  }, [dismiss, enabled]);
+  }, [direction, dismiss, edge, enabled]);
 
   const selectAfterPreview = useCallback((commit: () => void) => {
     if (closingRef.current) return;

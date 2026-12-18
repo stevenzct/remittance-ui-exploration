@@ -1,6 +1,8 @@
 export type V1WalletId = "php" | "hkd" | "sgd" | "sar";
 export type V1WorkCountry = "Hong Kong" | "Singapore" | "Saudi Arabia";
 
+export const V1_ACCOUNT_REFERENCE = "735-****-1234";
+
 interface V1Wallet {
   readonly id: V1WalletId;
   readonly country: "Philippines" | V1WorkCountry;
