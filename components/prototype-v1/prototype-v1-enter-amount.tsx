@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useRef, useState } from "react";
+import { type ChangeEvent, useId, useRef, useState } from "react";
 import type { bankDirectory } from "./prototype-v1-banks";
 import { transferAmounts, transferFee } from "./prototype-v1-transfer-amounts";
 import { CurrencyFlag } from "./prototype-v1-transfer";
@@ -23,8 +23,17 @@ type AmountProps = TransferSummary & {
   readonly onNext: () => void;
 };
 
+const decimalAmount = /^\d+(?:\.\d{0,2})?$/;
+
+function amountError(value: string) {
+  if (!value.trim()) return "Enter an amount to send.";
+  if (!decimalAmount.test(value.replace(/^-/, ""))) return "Enter a valid amount.";
+  if (value.startsWith("-") || !/[1-9]/.test(value)) return "Enter an amount greater than 0.";
+  return null;
+}
+
 function formatAmount(value: string, editing: boolean) {
-  if (!value) return "";
+  if (!decimalAmount.test(value)) return value;
   if (!editing) return transferAmounts(value).sending;
   const [whole, fraction] = value.split(".");
   const grouped = BigInt(whole || "0").toLocaleString("en-US");
@@ -39,14 +48,24 @@ export function EnterAmount({
   const errorId = useId();
   const [editing, setEditing] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const positive = /[1-9]/.test(amount);
-  const invalid = !positive && (submitted || amount !== "");
+  const error = amountError(amount);
+  const invalid = submitted && !!error;
   const bankName = bank.label.replace(/\s*\([A-Z]+\)$/, "");
 
-  function updateAmount(field: HTMLInputElement) {
-    const raw = field.value.replaceAll(",", "");
-    if (!/^\d*(?:\.\d{0,2})?$/.test(raw)) return;
-    const value = raw.replace(/^0+(?=\d)/, "").replace(/^\./, "0.");
+  function updateAmount({ currentTarget: field, nativeEvent }: ChangeEvent<HTMLInputElement>) {
+    // Check new separators, but let existing ones move as digits are edited.
+    const inserted = nativeEvent instanceof InputEvent ? nativeEvent.data : null;
+    const checkGrouping = inserted?.includes(",") || amount.includes(",") || !/^\d{4}/.test(amount);
+    if (checkGrouping && field.value.includes(",") && !/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(field.value)) {
+      onAmountChange(field.value);
+      return;
+    }
+    const raw = field.value.replaceAll(",", "").replace(/^\.(?=\d)/, "0.").replace(/^-\.(?=\d)/, "-0.");
+    if (!decimalAmount.test(raw)) {
+      onAmountChange(raw);
+      return;
+    }
+    const value = raw.replace(/^0+(?=\d)/, "");
     // Keep the caret next to the same digits when grouping inserts a comma.
     const tail = field.value.slice(field.selectionStart ?? 0).replaceAll(",", "").length;
     onAmountChange(value);
@@ -67,7 +86,7 @@ export function EnterAmount({
       onSubmit={event => {
         event.preventDefault();
         setSubmitted(true);
-        if (!positive) {
+        if (error) {
           input.current?.focus();
           return;
         }
@@ -110,15 +129,15 @@ export function EnterAmount({
                 placeholder="Transfer Amount"
                 aria-invalid={invalid}
                 aria-describedby={invalid ? errorId : undefined}
-                value={formatAmount(amount, editing || invalid)}
+                value={formatAmount(amount, editing || !!error)}
                 onFocus={() => setEditing(true)}
                 onBlur={() => setEditing(false)}
-                onChange={event => updateAmount(event.currentTarget)}
+                onChange={updateAmount}
                 required
               />
               <span>Transfer Amount</span>
             </label>
-            {invalid && <p role="alert" id={errorId}>Enter an amount greater than 0.</p>}
+            {invalid && <p role="alert" id={errorId}>{error}</p>}
           </div>
           <span className={styles.currency}>{currency}</span>
         </div>
