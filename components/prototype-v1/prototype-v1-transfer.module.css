@@ -337,6 +337,12 @@
   max-height: 100%;
 }
 
+/* Keep the first row's shadow inside the scroll area without moving the rows. */
+.sheetOverlay:is([data-receiver="country"], [data-receiver="method"], [data-receiver="wallet"], [data-receiver="store"]) .currencyList {
+  margin-top: -12px;
+  padding-top: 12px;
+}
+
 .sheetOverlay[data-receiver="bank"] .currencySheet {
   height: 407px;
   touch-action: none;

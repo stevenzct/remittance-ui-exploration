@@ -11,7 +11,7 @@ import styles from "./prototype-v1-enter-amount.module.css";
 export type TransferSummary = {
   readonly bank: (typeof bankDirectory)[number];
   readonly country: string;
-  readonly currency: "PHP" | "HKD" | "USD";
+  readonly currency: "PHP" | "HKD" | "USD" | "SGD";
   readonly receiverName: string;
   readonly account: string;
   readonly amount: string;
@@ -92,7 +92,7 @@ export function EnterAmount({
           <div className={styles.summary}>
             <strong>{receiverName}</strong>
             <span>{bankName}</span>
-            <span>{account.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>
+            {account && <span>{account.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>}
           </div>
         </div>
       </section>

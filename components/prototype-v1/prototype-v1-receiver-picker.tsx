@@ -27,6 +27,18 @@ const methods: Option[] = [
   { name: "Over the Counter", icon: "counter" },
 ];
 
+const wallets = [
+  { name: "GCash", label: "GCash", icon: "gcash" },
+  { name: "Maya", label: "Maya", icon: "maya-bank" },
+  { name: "Lazada", label: "Lazada", icon: "lazada" },
+];
+
+const stores = [
+  { name: "7-Eleven", label: "7-Eleven", icon: "7-eleven" },
+  { name: "Cebuana Lhuillier", label: "Cebuana Lhuillier", icon: "cebuana-otc" },
+  { name: "RD Pawnshop", label: "RD Pawnshop", icon: "rd-pawnshop" },
+];
+
 const banks: Option[] = [
   { name: "BDO", label: "BDO Network Bank, Inc.", icon: "bdo" },
   { name: "BPI", label: "Bank of the Philippine Islands (BPI)", icon: "bpi" },
@@ -38,6 +50,8 @@ export const receiverFields = {
   country: { label: "Country / Region", title: "Select Country / Region", options: countries },
   method: { label: "Transfer to", title: "Transfer to", options: methods },
   bank: { label: "Receiving method", title: "Receiving method", options: banks },
+  wallet: { label: "Receiving method", title: "Receiving method", options: wallets },
+  store: { label: "OTC store", title: "Receiving method", options: stores },
 };
 
 export type ReceiverField = keyof typeof receiverFields;
@@ -48,10 +62,11 @@ export function ReceiverPicker({ field, value, onSelect, onClose }: {
   readonly onSelect: (value: string) => void;
   readonly onClose: () => void;
 }) {
-  const [expanded, setExpanded] = useState(field === "bank" && !banks.some(bank => bank.name === value));
+  const [expanded, setExpanded] = useState(field === "bank" && value !== "" && !banks.some(bank => bank.name === value));
   const { label, title, options } = receiverFields[field];
   const isBank = field === "bank";
-  const size = isBank ? 50 : 32;
+  const isProvider = isBank || field === "wallet" || field === "store";
+  const size = isProvider ? 50 : 32;
 
   function expand() {
     setExpanded(true);
@@ -74,14 +89,14 @@ export function ReceiverPicker({ field, value, onSelect, onClose }: {
               key={option.name}
               type="button"
               className={`${shared.currencyRow} ${styles.option}`}
-              data-bank={isBank || undefined}
+              data-provider={isProvider || undefined}
               aria-label={option.label ?? option.name}
               aria-pressed={active}
               onClick={() => select(option.name)}
             >
               {option.currency && <CurrencyFlag currency={option.currency} size={32} />}
               {option.icon && <Image draggable={false} src={`/assets/prototype-v1/transfer/${option.icon}.png`} width={size} height={size} alt="" unoptimized />}
-              {isBank ? <span>{option.label ?? option.name}</span> : <strong>{option.name}</strong>}
+              {isProvider ? <span>{option.label ?? option.name}</span> : <strong>{option.name}</strong>}
               <span className={shared.rowStatus} aria-hidden="true">
                 {active ? (
                   <svg width="24" height="24" viewBox="0 0 24 24">

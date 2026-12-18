@@ -11,7 +11,6 @@ const alphabet = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 export function BankDirectory({ row }: { readonly row: (bank: Bank) => ReactNode }) {
   const [query, setQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState("A");
-  const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const jumpPosition = useRef<number | null>(null);
   const drag = useRef<{ y: number; top: number } | null>(null);
@@ -38,31 +37,6 @@ export function BankDirectory({ row }: { readonly row: (bank: Bank) => ReactNode
     setActiveLetter(letter);
   }
 
-  function scrubIndex(event: PointerEvent<HTMLDivElement>) {
-    const index = event.currentTarget;
-    if (event.type === "pointerdown") {
-      if (!event.isPrimary || event.button !== 0) return;
-      index.setPointerCapture(event.pointerId);
-    } else if (!index.hasPointerCapture(event.pointerId)) {
-      return;
-    }
-
-    // Use the rendered height so the same gesture works at any phone scale.
-    const { top, height } = index.getBoundingClientRect();
-    const position = (event.clientY - top) / height * alphabet.length;
-    let nearest = "";
-    let distance = Infinity;
-    alphabet.forEach((letter, i) => {
-      if (!letters.has(letter)) return;
-      const delta = Math.abs(position - (i + .5));
-      if (delta < distance) {
-        nearest = letter;
-        distance = delta;
-      }
-    });
-    if (nearest !== activeLetter || jumpPosition.current === null) jumpToLetter(nearest);
-  }
-
   function syncLetter() {
     const list = listRef.current;
     if (!list || list.scrollTop === jumpPosition.current) return;
@@ -79,36 +53,9 @@ export function BankDirectory({ row }: { readonly row: (bank: Bank) => ReactNode
 
   return (
     <div className={styles.directory}>
-      <div className={styles.search}>
-        <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
-          <circle cx="9.5" cy="9.5" r="5.5" /><path d="m14 14 6 6" strokeLinecap="square" />
-        </svg>
-        <input
-          ref={searchRef}
-          type="search"
-          placeholder="Search"
-          aria-label="Search receiving methods"
-          autoComplete="off"
-          value={query}
-          onChange={event => search(event.currentTarget.value)}
-        />
-        {query && (
-          <button type="button" aria-label="Clear search" onClick={() => {
-            search("");
-            searchRef.current?.focus({ preventScroll: true });
-          }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5" />
-            </svg>
-          </button>
-        )}
-      </div>
+      <DirectorySearch label="Search receiving methods" query={query} search={search} />
       {results.length === 0 ? (
-        <div role="status" className={styles.noResults}>
-          <Image src="/assets/prototype-v1/transfer/no-results.png" width={220} height={172} alt="" unoptimized />
-          <strong>No results found</strong>
-          <p>Try a different keyword.</p>
-        </div>
+        <DirectoryNoResults />
       ) : (
         <>
           <div
@@ -139,26 +86,105 @@ export function BankDirectory({ row }: { readonly row: (bank: Bank) => ReactNode
               </div>
             ))}
           </div>
-          <div
-            className={styles.index}
-            role="group"
-            aria-label="Browse by letter"
-            onPointerDown={scrubIndex}
-            onPointerMove={scrubIndex}
-            onPointerUp={scrubIndex}
-          >
-            {alphabet.map(letter => (
-              <button
-                type="button"
-                key={letter}
-                disabled={!letters.has(letter)}
-                aria-current={letter === (activeLetter || results[0].label[0]) || undefined}
-                onClick={() => jumpToLetter(letter)}
-              >{letter}</button>
-            ))}
-          </div>
+          <LetterIndex letters={letters} activeLetter={activeLetter || results[0].label[0]} jumpToLetter={jumpToLetter} />
         </>
       )}
+    </div>
+  );
+}
+
+export function DirectoryNoResults() {
+  return (
+    <div role="status" className={styles.noResults}>
+      <Image src="/assets/prototype-v1/transfer/no-results.png" width={220} height={172} alt="" unoptimized />
+      <strong>No results found</strong>
+      <p>Try a different keyword.</p>
+    </div>
+  );
+}
+
+export function DirectorySearch({ label, query, search }: {
+  readonly label: string;
+  readonly query: string;
+  readonly search: (value: string) => void;
+}) {
+  const searchRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className={styles.search}>
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
+        <circle cx="9.5" cy="9.5" r="5.5" /><path d="m14 14 6 6" strokeLinecap="square" />
+      </svg>
+      <input
+        ref={searchRef}
+        type="search"
+        placeholder="Search"
+        aria-label={label}
+        autoComplete="off"
+        value={query}
+        onChange={event => search(event.currentTarget.value)}
+      />
+      {query && (
+        <button type="button" aria-label="Clear search" onClick={() => {
+          search("");
+          searchRef.current?.focus({ preventScroll: true });
+        }}>
+          <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function LetterIndex({ letters, activeLetter, jumpToLetter }: {
+  readonly letters: ReadonlySet<string>;
+  readonly activeLetter: string;
+  readonly jumpToLetter: (letter: string) => void;
+}) {
+  function scrubIndex(event: PointerEvent<HTMLDivElement>) {
+    const index = event.currentTarget;
+    if (event.type === "pointerdown") {
+      if (!event.isPrimary || event.button !== 0) return;
+      index.setPointerCapture(event.pointerId);
+    } else if (!index.hasPointerCapture(event.pointerId)) {
+      return;
+    }
+
+    // Use the rendered height so the same gesture works at any phone scale.
+    const { top, height } = index.getBoundingClientRect();
+    const position = (event.clientY - top) / height * alphabet.length;
+    let nearest = "";
+    let distance = Infinity;
+    alphabet.forEach((letter, i) => {
+      if (!letters.has(letter)) return;
+      const delta = Math.abs(position - (i + .5));
+      if (delta < distance) {
+        nearest = letter;
+        distance = delta;
+      }
+    });
+    if (event.type === "pointerdown" || nearest !== activeLetter) jumpToLetter(nearest);
+  }
+
+  return (
+    <div
+      className={styles.index}
+      role="group"
+      aria-label="Browse by letter"
+      onPointerDown={scrubIndex}
+      onPointerMove={scrubIndex}
+      onPointerUp={scrubIndex}
+    >
+      {alphabet.map(letter => (
+        <button
+          type="button"
+          key={letter}
+          disabled={!letters.has(letter)}
+          aria-current={letter === activeLetter || undefined}
+          onClick={() => jumpToLetter(letter)}
+        >{letter}</button>
+      ))}
     </div>
   );
 }

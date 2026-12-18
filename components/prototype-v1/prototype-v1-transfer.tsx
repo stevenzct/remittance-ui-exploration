@@ -212,14 +212,16 @@ function CurrencyBottomSheet({ kind, selected, disabledCurrency, onClose, onSele
   );
 }
 
-export function CurrencyFlag({ currency, size }: { readonly currency: CurrencyCode; readonly size: number }) {
+export function CurrencyFlag({ currency, size }: { readonly currency: CurrencyCode | "SGD"; readonly size: number }) {
   const src = currency === "USD"
     ? `/assets/prototype-figma/flag-us-${size >= 32 ? "32" : "22"}.png`
     : currency === "PHP"
       ? "/assets/prototype-figma/flag-ph.svg"
       : currency === "MYR"
         ? "/assets/prototype-figma/flag-malaysia.svg"
-        : "/assets/prototype-figma/flag-hong-kong.svg";
+        : currency === "SGD"
+          ? "/assets/prototype-figma/flag-singapore.svg"
+          : "/assets/prototype-figma/flag-hong-kong.svg";
   const exactExport = currency === "USD";
   const isMalaysia = currency === "MYR";
 

@@ -4,21 +4,37 @@ import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import { TransferConfirmation, PaymentSheet } from "./prototype-v1-confirmation";
 import { TransferReceipt } from "./prototype-v1-receipt";
+import { defaultWallet, type PaymentWallet } from "./prototype-v1-payment-wallets";
 import { EnterAmount } from "./prototype-v1-enter-amount";
 import { bankDirectory } from "./prototype-v1-banks";
+import { initialReceiver, LatestReceivers, matchingReceivers } from "./prototype-v1-latest-receivers";
 import { ReceiverPicker, receiverFields, type ReceiverField } from "./prototype-v1-receiver-picker";
 import styles from "./prototype-v1-receiver.module.css";
 
-const emptyDetails = { "First name": "", "Middle name": "", "Last name": "", "Bank account": "" };
-type Detail = keyof typeof emptyDetails;
-const detailFields = Object.keys(emptyDetails) as Detail[];
-const defaultBank = receiverFields.bank.options[0].name;
+const bankFields = ["First name", "Middle name", "Last name", "Bank account"] as const;
+const walletFields = ["Account", "Account number"] as const;
+const storeFields = ["Email"] as const;
+type Detail = (typeof bankFields | typeof walletFields | typeof storeFields)[number];
+const emptyDetails: Record<Detail, string> = {
+  "First name": "", "Middle name": "", "Last name": "", "Bank account": "",
+  Account: "", "Account number": "", Email: "",
+};
+
+function isAccountNumber(label: Detail) {
+  return label === "Bank account" || label === "Account number";
+}
 
 function detailError(label: Detail, value: string) {
   const text = value.trim();
-  if (!text && label === "Bank account") return "Enter the receiver’s account number.";
+  if (label === "Email") {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? "" : "Enter a valid email address.";
+  }
+  if (isAccountNumber(label)) {
+    if (!text) return "Enter the receiver’s account number.";
+    return /^\d+$/.test(text) ? "" : "Enter digits only.";
+  }
   if (!text) return label === "Middle name" ? "" : `Enter the receiver’s ${label.toLowerCase()}.`;
-  if (label === "Bank account") return /^\d+$/.test(text) ? "" : "Enter digits only.";
+  if (label === "Account") return "";
   if (/\p{N}/u.test(text)) return "Enter a name without numbers.";
   if (!/\p{L}/u.test(text) || /[^\p{L}\p{M} .'’\-]/u.test(text)) {
     return "Enter a valid name.";
@@ -33,16 +49,16 @@ function ReceiverInput({ label, value, onChange }: {
 }) {
   const errorId = useId();
   const [touched, setTouched] = useState(false);
-  const account = label === "Bank account";
-  const error = touched || value ? detailError(label, value) : "";
+  const account = isAccountNumber(label);
+  const error = touched || (value && label !== "Email") ? detailError(label, value) : "";
 
   return (
     <div className={styles.detail} data-invalid={error ? true : undefined}>
       <label>
         <input
-          type="text"
+          type={label === "Email" ? "email" : "text"}
           autoComplete="off"
-          inputMode={account ? "numeric" : "text"}
+          inputMode={account ? "numeric" : label === "Email" ? "email" : "text"}
           placeholder={label}
           value={value}
           required={label !== "Middle name"}
@@ -83,42 +99,61 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
   const [step, setStep] = useState<Step>(0);
   const [initiated, setInitiated] = useState<Date | null>(null);
   const [completed, setCompleted] = useState<Date | null>(null);
+  const [paidFrom, setPaidFrom] = useState<PaymentWallet>(defaultWallet);
   const [viewDetails, setViewDetails] = useState(false);
   const paymentOpen = initiated !== null && completed === null;
   const [amount, setAmount] = useState("");
   const [latest, setLatest] = useState(false);
+  const [recent, setRecent] = useState(initialReceiver);
+  const [query, setQuery] = useState("");
   const [sheet, setSheet] = useState<ReceiverField | null>(null);
   const [country, setCountry] = useState("");
   const [method, setMethod] = useState("");
-  const [bank, setBank] = useState(defaultBank);
+  const [provider, setProvider] = useState("");
   const [details, setDetails] = useState(emptyDetails);
   const scrollRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const values = { country, method, bank };
-  const showBank = method === "Bank" && !latest;
+  const values = { country, method, bank: provider, wallet: provider, store: provider };
+  const isWallet = method === "E-wallet";
+  const isStore = method === "Over the Counter";
+  const providerField = isStore ? "store" : isWallet ? "wallet" : method === "Bank" ? "bank" : null;
+  const detailFields = isStore ? storeFields : isWallet ? walletFields : bankFields;
+  const accountField = isWallet ? "Account number" : "Bank account";
   const destination = receiverFields.country.options.find(option => option.name === country);
-  const selectedBank = bankDirectory.find(option => option.name === bank);
-  const summary = destination?.currency && selectedBank ? {
-    bank: selectedBank,
+  const providers = isStore ? receiverFields.store.options : isWallet ? receiverFields.wallet.options : bankDirectory;
+  const selectedProvider = providers.find(option => option.name === provider);
+  const results = latest ? matchingReceivers(query) : [];
+  const transferMethod = latest ? recent.method : method;
+  const summary = latest ? { ...recent, amount } : destination?.currency && selectedProvider ? {
+    bank: selectedProvider,
     country: destination.label ?? destination.name,
     currency: destination.currency,
-    receiverName: [details["First name"], details["Middle name"], details["Last name"]]
+    receiverName: isStore ? details.Email.trim() : isWallet ? details.Account.trim() : [details["First name"], details["Middle name"], details["Last name"]]
       .map(part => part.trim()).filter(Boolean).join(" "),
-    account: details["Bank account"],
+    account: isStore ? "" : details[accountField],
     amount,
   } : null;
-  const canContinue = showBank && summary
+  const canContinue = latest ? results.includes(recent) : providerField && summary
     && detailFields.every(label => !detailError(label, details[label]));
-  const visibleFields: ReceiverField[] = showBank ? ["country", "method", "bank"] : ["country", "method"];
+  const visibleFields: (ReceiverField | "Email")[] = ["country", "method"];
+  if (isStore) visibleFields.push("Email");
+  if (providerField) visibleFields.push(providerField);
 
   function changeStep(next: Step) {
     setStep(next);
     scrollRef.current?.scrollTo(0, 0);
   }
 
-  function resetBank() {
+  function switchTab(showLatest: boolean) {
+    if (showLatest === latest) return;
+    setLatest(showLatest);
+    setQuery("");
     setAmount("");
-    setBank(defaultBank);
+  }
+
+  function resetProvider() {
+    setAmount("");
+    setProvider("");
     setDetails(emptyDetails);
   }
 
@@ -128,9 +163,11 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
     setCompleted(null);
     setViewDetails(false);
     setLatest(false);
+    setRecent(initialReceiver);
+    setQuery("");
     setCountry("");
     setMethod("");
-    resetBank();
+    resetProvider();
     scrollRef.current?.scrollTo(0, 0);
     onBack();
   }
@@ -151,18 +188,18 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
     if (sheet === "country") {
       if (name !== country) {
         setMethod("");
-        resetBank();
+        resetProvider();
       }
       setCountry(name);
     } else if (sheet === "method") {
-      if (name !== method) resetBank();
+      if (name !== method) resetProvider();
       setMethod(name);
     } else {
-      if (name !== bank) {
+      if (provider && name !== provider) {
         setAmount("");
-        setDetails(current => ({ ...current, "Bank account": "" }));
+        if (!isStore) setDetails(current => ({ ...current, [accountField]: "" }));
       }
-      setBank(name);
+      setProvider(name);
     }
   }
 
@@ -181,16 +218,17 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
           {step === 3 && summary && initiated && completed ? (
             <TransferReceipt
               summary={summary}
-              method={method}
+              method={transferMethod}
               initiated={initiated}
               completed={completed}
+              wallet={paidFrom.code}
               expanded={viewDetails}
               onExpand={() => setViewDetails(true)}
             />
           ) : step === 2 && summary ? (
             <TransferConfirmation
               summary={summary}
-              method={method}
+              method={transferMethod}
               paymentOpen={paymentOpen}
               onPrevious={previous}
               onPay={button => {
@@ -208,12 +246,22 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
             />
           ) : (
             <>
-              <section className={styles.card} data-bank={showBank || undefined} aria-label="Transfer receiver">
+              <section className={styles.card} data-provider={latest ? undefined : providerField} aria-label="Transfer receiver">
                 <div className={styles.tabs}>
-                  <button type="button" aria-pressed={!latest} onClick={() => setLatest(false)}>Receiver info</button>
-                  <button type="button" aria-pressed={latest} onClick={() => setLatest(true)}>Latest receivers</button>
+                  <button type="button" aria-pressed={!latest} onClick={() => switchTab(false)}>Receiver info</button>
+                  <button type="button" aria-pressed={latest} onClick={() => switchTab(true)}>Latest receivers</button>
                 </div>
-                {latest ? <p className={styles.empty}>No recent receivers</p> : visibleFields.map((field) => (
+                {latest ? (
+                  <LatestReceivers results={results} selected={recent} query={query} onSearch={setQuery}
+                    onSelect={receiver => {
+                      if (recent !== receiver) setAmount("");
+                      setRecent(receiver);
+                    }}
+                  />
+                ) : visibleFields.map(field => field === "Email" ? (
+                  <ReceiverInput key={field} label={field} value={details.Email}
+                    onChange={Email => setDetails(current => ({ ...current, Email }))} />
+                ) : (
                   <div key={field} className={styles.field}>
                     <span>{receiverFields[field].label}</span>
                     <button
@@ -232,11 +280,11 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
                     </button>
                   </div>
                 ))}
-                {showBank && (
-                  <div className={styles.bankInputs}>
+                {!latest && providerField && !isStore && (
+                  <div className={styles.receiverInputs}>
                     {detailFields.map(label => (
                       <ReceiverInput
-                        key={label === "Bank account" ? bank : label}
+                        key={label === accountField ? `${label}-${provider}` : label}
                         label={label}
                         value={details[label]}
                         onChange={value => setDetails(current => ({ ...current, [label]: value }))}
@@ -255,7 +303,8 @@ export function ReceiverInfo({ onBack, onSheetOpenChange }: {
           currency={summary.currency}
           amount={amount}
           onClose={closeSheet}
-          onComplete={() => {
+          onComplete={wallet => {
+            setPaidFrom(wallet);
             setCompleted(new Date());
             onSheetOpenChange(false);
             changeStep(3);

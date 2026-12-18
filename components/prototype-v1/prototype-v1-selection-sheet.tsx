@@ -9,7 +9,7 @@ export function SelectionSheet<T extends string>({ title, closeLabel, tall, rece
   readonly title: string;
   readonly closeLabel: string;
   readonly tall?: boolean;
-  readonly receiver?: "country" | "method" | "bank" | "directory";
+  readonly receiver?: "country" | "method" | "bank" | "wallet" | "store" | "directory";
   readonly onExpand?: () => void;
   readonly onSelect: (value: T) => void;
   readonly onClose: () => void;

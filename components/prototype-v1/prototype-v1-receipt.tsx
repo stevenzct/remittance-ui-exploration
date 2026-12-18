@@ -1,12 +1,15 @@
 "use client";
 
 import type { TransferSummary } from "./prototype-v1-enter-amount";
+import type { PaymentWallet } from "./prototype-v1-payment-wallets";
+import { paymentQuote } from "./prototype-v1-exchange-quote";
 import { maskedAccount } from "./prototype-v1-confirmation";
 import type { ReceiptRow as Row } from "./prototype-v1-receipt-image";
 import { ReceiptContent, orderStamp, timestamp } from "./prototype-v1-receipt-content";
 import { transferAmounts, transferFee } from "./prototype-v1-transfer-amounts";
 
 type ReceiptProps = {
+  readonly wallet: PaymentWallet["code"];
   readonly summary: TransferSummary;
   readonly method: string;
   readonly initiated: Date;
@@ -15,7 +18,7 @@ type ReceiptProps = {
   readonly onExpand: () => void;
 };
 
-export function TransferReceipt({ summary, method, initiated, completed, expanded, onExpand }: ReceiptProps) {
+export function TransferReceipt({ summary, method, wallet, initiated, completed, expanded, onExpand }: ReceiptProps) {
   const { amount, currency, country, receiverName, account, bank } = summary;
   const { sending, total } = transferAmounts(amount);
   const paid = total + " " + currency;
@@ -31,25 +34,25 @@ export function TransferReceipt({ summary, method, initiated, completed, expande
   const receiver: Row[] = [
     ["Country/Region:", country],
     ["Transfer to:", method],
-    ["Receiver:", receiverName],
-    ["Receiving method:", bank.name],
-    ["Account number:", maskedAccount(account)],
+    [account ? "Receiver:" : "Email:", receiverName],
+    [account ? "Receiving method:" : "OTC store:", bank.name],
   ];
+  if (account) receiver.push(["Account number:", maskedAccount(account)]);
   const fees: Row[] = [
     ["Amount sent:", sending + " " + currency],
     ["Fee:", transferFee + " " + currency],
     ["Amount to pay:", paid],
   ];
-  // The demo payment sheet always deducts from a wallet in the destination currency.
+  const deductionQuote = paymentQuote(total.replaceAll(",", ""), currency, wallet);
   const fx: Row[] = [
     ["Amount paid:", paid],
-    ["FX rate:", `1 ${currency} = 1.0000 ${currency}`],
+    ["FX rate:", deductionQuote.rate],
     ["FX order No.", "FXG" + orderStamp(completed), "chevron"],
     ["FX completed at:", finished],
   ];
   const deduction: Row[] = [
-    ["Amount deducted:", paid],
-    ["Deducted from:", currency + " wallet"],
+    ["Amount deducted:", deductionQuote.receive + " " + wallet],
+    ["Deducted from:", wallet + " wallet"],
     ["Payment order No.:", "PMT" + orderStamp(completed), "chevron"],
     ["Payment completed at:", finished],
   ];
