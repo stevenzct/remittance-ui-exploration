@@ -9,31 +9,15 @@
 }
 
 .header {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  height: 44px;
-  margin-top: 20px;
+  composes: flowHeader from "./prototype-v1-top-nav.module.css";
 }
 
-.header button {
-  position: absolute;
-  left: 6px;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-}
-
-.header h2 { font-size: 16px; font-weight: 700; outline: none; }
-.flow[data-page="review"] .header { padding-right: 7px; }
-.flow[data-page="details"] .header { margin-top: 14px; }
+.header h2 { outline: none; }
 
 .content {
   flex: 1;
   min-height: 0;
-  padding: 16px 16px 8px;
+  padding: 0 16px 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -153,7 +137,7 @@
 .actions button:enabled:active { filter: brightness(.94); }
 .actions button:disabled { cursor: progress; }
 
-.flow[data-page="result"] .content { padding-block: 24px 5px; }
+.flow[data-page="result"] .content { padding-bottom: 5px; }
 .flow[data-page="result"] .actions { background: #fff; }
 .flow[data-page="result"] .actions button { width: 138px; font-size: 12px; }
 .actions button + button { background: #f1f1f1; color: black; }

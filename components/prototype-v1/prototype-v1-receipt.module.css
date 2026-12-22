@@ -9,8 +9,7 @@
   line-height: 18px;
 }
 
-.scroll[data-expanded] { padding-top: 24px; }
-.scroll[data-kind="exchange"] { padding-top: 8px; font-weight: 600; }
+.scroll[data-kind="exchange"] { font-weight: 600; }
 .scroll[data-kind="exchange"] .card:last-child .rows > div:last-child::before {
   background-image: url("/assets/prototype-v1/exchange/detail-line.svg");
 }

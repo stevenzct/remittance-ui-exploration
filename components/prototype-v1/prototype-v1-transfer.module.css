@@ -13,32 +13,10 @@
 }
 
 .header {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 66px;
-}
-
-.header h2 {
-  position: absolute;
-  top: 27px;
-  left: 0;
-  width: 100%;
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 19px;
-  text-align: center;
+  composes: flowHeader from "./prototype-v1-top-nav.module.css";
 }
 
 .back {
-  position: absolute;
-  z-index: 1;
-  top: 24px;
-  left: 16px;
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
   color: #000;
   transition: transform 140ms ease, opacity 140ms ease;
 }
@@ -59,8 +37,8 @@
   height: 142px;
 }
 
-.sendCard { top: 66px; }
-.receiveCard { top: 282px; }
+.sendCard { top: 56px; }
+.receiveCard { top: 272px; }
 
 .cardLabel {
   position: absolute;
@@ -207,7 +185,7 @@
 .swap {
   position: absolute;
   z-index: 2;
-  top: 220px;
+  top: 210px;
   left: 163px;
   display: grid;
   width: 50px;
@@ -220,7 +198,7 @@
 }
 
 .detailsCard {
-  top: 440px;
+  top: 430px;
   height: 170px;
   padding: 0 14px;
 }
