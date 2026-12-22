@@ -400,7 +400,7 @@
 
 .workChosen {
   left: 128px;
-  width: 109px;
+  width: 129px;
   gap: 4px;
 }
 
@@ -409,11 +409,11 @@
 }
 
 .workChosen[data-country="Singapore"] {
-  width: 105px;
+  width: 125px;
 }
 
 .workChosen[data-country="Saudi Arabia"] {
-  width: 119px;
+  width: 139px;
 }
 
 .workChosen[data-country="Hong Kong"] .flag {
@@ -442,6 +442,10 @@
   position: absolute;
   top: 12px;
   right: 10px;
+}
+
+.workChosen .down {
+  top: 11px;
 }
 
 .scroll {

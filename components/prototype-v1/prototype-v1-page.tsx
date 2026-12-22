@@ -509,7 +509,7 @@ export function PrototypeV1Page() {
                     {isWorkWallet && workArtwork && <Asset name={workArtwork.pill} width={workArtwork.pillWidth} height={58} className={styles.countryBackground} />}
                     {workWallet ? <Asset name={workWallet.flag} width={22} className={styles.flag} /> : <span className={styles.workIcon}><Asset name="icon-work.svg" width={20} height={18} /></span>}
                     <span className={styles.workLabel}>{workCountry ?? "Where you work"}</span>
-                    {!workCountry && <Asset name="icon-down.svg" width={16} className={styles.down} />}
+                    <Asset name="icon-down.svg" width={16} className={styles.down} />
                   </button>
                   <button
                     ref={stickyWalletRef}

@@ -27,7 +27,7 @@ export const V1_WALLETS = {
 export const V1_WORK_WALLETS = [V1_WALLETS.hkd, V1_WALLETS.sgd, V1_WALLETS.sar];
 
 export const V1_WORK_ARTWORK = {
-  "Hong Kong": { pill: "country-pill-hk-selected.svg", pillWidth: 129, transition: "/assets/prototype-figma/work-location-hongkong-loading.png" },
-  Singapore: { pill: "country-pill-sg-selected.svg", pillWidth: 125, transition: "/assets/prototype-v1/transition-singapore.png" },
-  "Saudi Arabia": { pill: "country-pill-sa-selected.svg", pillWidth: 139, transition: "/assets/prototype-v1/transition-saudi-arabia.png" },
+  "Hong Kong": { pill: "country-pill-hk-selected.svg", pillWidth: 149, transition: "/assets/prototype-figma/work-location-hongkong-loading.png" },
+  Singapore: { pill: "country-pill-sg-selected.svg", pillWidth: 145, transition: "/assets/prototype-v1/transition-singapore.png" },
+  "Saudi Arabia": { pill: "country-pill-sa-selected.svg", pillWidth: 159, transition: "/assets/prototype-v1/transition-saudi-arabia.png" },
 } as const;
